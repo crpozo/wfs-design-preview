@@ -276,7 +276,7 @@ const ClaimsForm = () => {
     busy.current = true;
     setSending(true); setError('');
     try {
-      await submitLead(e.target, { form: 'warranty', subject: 'Warranty Claim' });
+      await submitLead(e.target, { form: 'warranty', formName: 'Warranty Form', subject: 'Warranty Claim' });
       setSubmitted(true);
     } catch (err) {
       setError((err && err.message) || t(
@@ -364,8 +364,8 @@ const ClaimsForm = () => {
               </Field>
 
               <Field label={t('Photos (min. 3)', 'Fotos (mín. 3)')} name="photos" span={2}>
-                <div style={{
-                  border: '1.5px dashed var(--ink)', background: '#ffffff', padding: '28px 22px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, }}>
+                <label htmlFor="photos" data-wfs-drop="photos" style={{
+                  border: '1.5px dashed var(--ink)', background: '#ffffff', padding: '28px 22px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, cursor: 'pointer', }}>
                   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
                     <rect x="3" y="6" width="18" height="14" rx="1"/>
                     <circle cx="12" cy="13" r="3.5"/>
@@ -377,7 +377,7 @@ const ClaimsForm = () => {
                     JPG / PNG / HEIC · 20 MB {t('max', 'máx')}
                   </div>
                   <input type="file" id="photos" name="photos" accept="image/*" multiple style={{ display: 'none' }}/>
-                </div>
+                </label>
               </Field>
 
               <div style={{ gridColumn: 'span 2', display: 'flex', gap: 16, alignItems: 'center', marginTop: 8, flexWrap: 'wrap' }}>

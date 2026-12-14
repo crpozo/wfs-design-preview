@@ -402,14 +402,80 @@ https://westernfencesupply.com
 }
 
 /**
- * Push a copy of the lead (with attachments) to Odoo CRM (crm.lead),
- * best-effort. Fire-and-forget: if Odoo is unreachable the website lead
- * flow (WP post + email) is untouched.
+ * Nombres de fuente acordados (nov 2026): google, gbp, meta y tiktok, para
+ * que formularios y llamadas se lean igual en Odoo. Mismo criterio que
+ * apps/wfs-attribution.js: variantes comunes se unifican y, si no hay
+ * utm_source, la fuente sale del identificador de clic.
  */
-function wfs_push_lead_to_odoo( $form, $data, $meta, $attachments = array() ) {
+function wfs_normalize_source( $source, $tracking ) {
+	$aliases = array(
+		'google' => array( 'google', 'googleads', 'google-ads', 'google_ads', 'adwords', 'google.com', 'gads' ),
+		'gbp'    => array( 'gbp', 'gmb', 'google-business', 'google_business', 'googlebusiness', 'google-business-profile', 'google_business_profile', 'google-my-business', 'google_my_business', 'business-profile' ),
+		'meta'   => array( 'meta', 'facebook', 'fb', 'instagram', 'ig', 'facebook.com', 'instagram.com', 'meta-ads', 'meta_ads', 'facebook-ads', 'facebook_ads', 'fb-ads', 'fb_ads', 'm.facebook.com', 'l.facebook.com' ),
+		'tiktok' => array( 'tiktok', 'tik-tok', 'tik_tok', 'tiktok-ads', 'tiktok_ads', 'tiktok.com', 'tt' ),
+	);
+	$source = strtolower( (string) $source );
+	foreach ( $aliases as $name => $list ) {
+		if ( in_array( $source, $list, true ) ) { return $name; }
+	}
+	if ( '' === $source ) {
+		foreach ( array( 'gclid' => 'google', 'fbclid' => 'meta', 'ttclid' => 'tiktok' ) as $key => $name ) {
+			if ( ! empty( $tracking[ $key ] ) ) { return $name; }
+		}
+	}
+	return $source;
+}
+
+/**
+ * Datos de campana del envio, con una lista fija de claves: siempre estan
+ * todas, vacias si no hay valor. Llegan como _attribution (JSON) y _form_name;
+ * el prefijo "_" evita que entren al correo o a Odoo sin pasar por aqui.
+ */
+function wfs_lead_tracking( $raw, $form, $meta ) {
+	$decoded = array();
+	if ( isset( $raw['_attribution'] ) && is_string( $raw['_attribution'] ) && strlen( $raw['_attribution'] ) <= 4096 ) {
+		$parsed = json_decode( $raw['_attribution'], true );
+		if ( is_array( $parsed ) ) { $decoded = $parsed; }
+	}
+
+	$tracking = array();
+	foreach ( array( 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content' ) as $key ) {
+		$value            = isset( $decoded[ $key ] ) && is_scalar( $decoded[ $key ] ) ? (string) $decoded[ $key ] : '';
+		$tracking[ $key ] = strtolower( substr( sanitize_text_field( $value ), 0, 150 ) );
+	}
+	/* Los click IDs distinguen mayusculas: no se cambian. */
+	foreach ( array( 'gclid', 'fbclid', 'ttclid' ) as $key ) {
+		$value            = isset( $decoded[ $key ] ) && is_scalar( $decoded[ $key ] ) ? (string) $decoded[ $key ] : '';
+		$tracking[ $key ] = substr( sanitize_text_field( $value ), 0, 255 );
+	}
+	foreach ( array( 'landing_page', 'referrer' ) as $key ) {
+		$value            = isset( $decoded[ $key ] ) && is_scalar( $decoded[ $key ] ) ? (string) $decoded[ $key ] : '';
+		$tracking[ $key ] = substr( esc_url_raw( $value ), 0, 500 );
+	}
+
+	$tracking['utm_source'] = wfs_normalize_source( $tracking['utm_source'], $tracking );
+
+	$name                  = isset( $raw['_form_name'] ) && is_string( $raw['_form_name'] ) ? sanitize_text_field( $raw['_form_name'] ) : '';
+	$tracking['form_name'] = $name ? substr( $name, 0, 100 ) : $form;
+	$tracking['page_url']  = $meta['url'];
+
+	return $tracking;
+}
+
+/** Los parametros de campana solo van a Odoo cuando Captivea confirme que los recibe. */
+function wfs_odoo_send_attribution() {
+	return defined( 'WFS_ODOO_SEND_ATTRIBUTION' ) && WFS_ODOO_SEND_ATTRIBUTION;
+}
+
+/**
+ * Push a copy of the lead (with attachments) to Odoo CRM (crm.lead).
+ * Waits for the answer so each lead records whether Odoo accepted it. A failure
+ * here never stops the website flow (WP post + email).
+ */
+function wfs_push_lead_to_odoo( $form, $data, $meta, $attachments = array(), $tracking = array(), $lead_id = 0 ) {
 	if ( ! defined( 'WFS_ODOO_LEAD_URL' ) || ! defined( 'WFS_ODOO_LEAD_KEY' ) ) { return; }
 
-	$payload = array_merge( $data, array(
+	$payload = array_merge( $data, wfs_odoo_send_attribution() ? $tracking : array(), array(
 		'form' => $form,
 		'url'  => $meta['url'],
 	) );
@@ -430,15 +496,32 @@ function wfs_push_lead_to_odoo( $form, $data, $meta, $attachments = array() ) {
 		$payload['attachments'] = $attachment_payload;
 	}
 
-	wp_remote_post( WFS_ODOO_LEAD_URL, array(
+	$response = wp_remote_post( WFS_ODOO_LEAD_URL, array(
 		'timeout'  => 15,
-		'blocking' => false,
+		'blocking' => true,
 		'headers'  => array(
 			'Content-Type' => 'application/json',
 			'X-WFS-Key'    => WFS_ODOO_LEAD_KEY,
 		),
 		'body'     => wp_json_encode( $payload ),
 	) );
+
+	if ( ! $lead_id ) { return; }
+
+	if ( is_wp_error( $response ) ) {
+		update_post_meta( $lead_id, '_wfs_odoo_status', 'failed' );
+		update_post_meta( $lead_id, '_wfs_odoo_error', substr( $response->get_error_message(), 0, 300 ) );
+		return;
+	}
+
+	$code   = (int) wp_remote_retrieve_response_code( $response );
+	$answer = json_decode( wp_remote_retrieve_body( $response ), true );
+	if ( $code >= 200 && $code < 300 && ! ( is_array( $answer ) && ! empty( $answer['error'] ) ) ) {
+		update_post_meta( $lead_id, '_wfs_odoo_status', 'sent' );
+		return;
+	}
+	update_post_meta( $lead_id, '_wfs_odoo_status', 'failed' );
+	update_post_meta( $lead_id, '_wfs_odoo_error', 'HTTP ' . $code . ': ' . substr( wp_remote_retrieve_body( $response ), 0, 300 ) );
 }
 
 /**
@@ -478,6 +561,18 @@ function wfs_handle_lead( WP_REST_Request $request ) {
 		), 400 );
 	}
 
+	/* Telefono: solo numeros y signos de formato, entre 10 y 15 digitos. */
+	$phone = isset( $data['phone'] ) ? trim( $data['phone'] ) : '';
+	if ( '' !== $phone ) {
+		$phone_digits = strlen( preg_replace( '/\D/', '', $phone ) );
+		if ( preg_match( '/[^0-9()+.\-\s]/', $phone ) || $phone_digits < 10 || $phone_digits > 15 ) {
+			return new WP_REST_Response( array(
+				'ok'      => false,
+				'message' => 'Please enter a valid 10-digit phone number, like (239) 555-0142.',
+			), 400 );
+		}
+	}
+
 	$meta = array(
 		'url'  => isset( $raw['_url'] ) ? esc_url_raw( $raw['_url'] ) : home_url( '/' ),
 		'date' => wp_date( 'F j, Y' ),
@@ -496,7 +591,12 @@ function wfs_handle_lead( WP_REST_Request $request ) {
 		'post_content' => $body,
 	) );
 
-	wfs_push_lead_to_odoo( $form, $data, $meta, $attachments );
+	$tracking = wfs_lead_tracking( $raw, $form, $meta );
+	if ( $lead_id && ! is_wp_error( $lead_id ) ) {
+		update_post_meta( $lead_id, '_wfs_tracking', wp_json_encode( $tracking ) );
+	}
+
+	wfs_push_lead_to_odoo( $form, $data, $meta, $attachments, $tracking, ( $lead_id && ! is_wp_error( $lead_id ) ) ? (int) $lead_id : 0 );
 
 	$to      = wfs_lead_recipients();
 	$primary = array_shift( $to );
@@ -571,10 +671,24 @@ add_action( 'admin_init', function () {
 /** Columna "Correo" en la lista de Leads. */
 add_filter( 'manage_wfs_lead_posts_columns', function ( $cols ) {
 	$cols['wfs_mail'] = 'Email';
+	$cols['wfs_odoo'] = 'Odoo';
 	return $cols;
 } );
 
 add_action( 'manage_wfs_lead_posts_custom_column', function ( $col, $post_id ) {
+	if ( 'wfs_odoo' === $col ) {
+		$status = get_post_meta( $post_id, '_wfs_odoo_status', true );
+		if ( 'sent' === $status ) {
+			echo '<span style="color:#046b33">Sent</span>';
+		} elseif ( 'failed' === $status ) {
+			echo '<strong style="color:#b32d2e">Failed</strong>';
+			$err = get_post_meta( $post_id, '_wfs_odoo_error', true );
+			if ( $err ) { echo '<br><small>' . esc_html( $err ) . '</small>'; }
+		} else {
+			echo '&mdash;';
+		}
+		return;
+	}
 	if ( 'wfs_mail' !== $col ) { return; }
 	$sent = get_post_meta( $post_id, '_wfs_mail_sent', true );
 	if ( 'yes' === $sent ) {

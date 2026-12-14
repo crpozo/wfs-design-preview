@@ -26,8 +26,8 @@ function wfs_redirect_exact() {
 		'home'                            => '',
 		'gates'                           => 'products',
 		'fence-service-areas'             => 'areas-we-serve',
-		'request-a-fence-estimate'        => 'estimate',
-		'get-free-fence-material-quote'   => 'estimate',
+		'request-a-fence-estimate'        => 'contact',
+		'get-free-fence-material-quote'   => 'contact',
 		'test-form'                       => 'estimate',
 		/* Landings por audiencia */
 		'landing-b2c'                     => 'homeowners',
@@ -151,6 +151,9 @@ function wfs_legacy_area_url( $path ) {
 function wfs_do_legacy_redirect() {
 	if ( is_admin() || wp_doing_ajax() ) { return; }
 	if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) { return; }
+	/* /robots.txt lo genera WordPress despues de este gancho. Sin esta guarda se
+	   marcaba como 404 y Google recibia una pagina HTML (Fase 2, punto 3). */
+	if ( is_robots() || is_favicon() ) { return; }
 
 	$path = wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '/', PHP_URL_PATH );
 	$path = trim( (string) $path, '/' );
@@ -163,6 +166,25 @@ function wfs_do_legacy_redirect() {
 		$parts = explode( '#', $area, 2 );
 		$area  = $parts[0] . ( $query ? '?' . $query : '' ) . ( isset( $parts[1] ) ? '#' . $parts[1] : '' );
 		wp_safe_redirect( $area, 301 );
+		exit;
+	}
+
+	/* Paginas viejas que todavia existen en WordPress y por eso pasan la guarda
+	   de "contenido real" de abajo. Sin esto /request-a-fence-estimate/ pintaba
+	   la portada con un 200 (pedido de WFS, 12 nov 2026: debe ir a /contact/). */
+	$forced = apply_filters( 'wfs_redirect_forced', array(
+		'request-a-fence-estimate'      => wfs_redirect_url( 'contact' ) . '#get-a-quote',
+		/* Confirmadas por WFS el 16 nov 2026: tambien pintaban la portada. */
+		'get-free-fence-material-quote' => wfs_redirect_url( 'contact' ) . '#get-a-quote',
+		'landing-b2b'                   => wfs_redirect_url( 'contractors' ),
+		/* Fase 2 (José, 25 nov 2026): paginas viejas que seguian en el sitemap. */
+		'landing-b2c'                   => wfs_redirect_url( 'homeowners' ),
+		'home'                          => home_url( '/' ),
+	) );
+	if ( isset( $forced[ $path ] ) ) {
+		$query = wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '', PHP_URL_QUERY );
+		$parts = explode( '#', $forced[ $path ], 2 );
+		wp_safe_redirect( $parts[0] . ( $query ? '?' . $query : '' ) . ( isset( $parts[1] ) ? '#' . $parts[1] : '' ), 301 );
 		exit;
 	}
 

@@ -741,7 +741,7 @@ const FinalCTA = ({ prefill }) => {
     busy.current = true;
     setSending(true); setError('');
     try {
-      await submitLead(e.target, { form: 'quote', subject: 'Material Quote Request' });
+      await submitLead(e.target, { form: 'quote', formName: 'Estimate Form', subject: 'Material Quote Request' });
       setSubmitted(true);
     } catch (err) {
       setError((err && err.message) || t(
@@ -842,10 +842,9 @@ const FinalCTA = ({ prefill }) => {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18, marginBottom: 18 }}>
                   <div><label style={formLabelStyle}>{t('I am a', 'Soy')}</label>
                     <select name="audience" style={inputStyle}>
-                      <option value="Homeowner">{t('Homeowner', 'Propietario')}</option>
-                      <option value="DIY / Self-installer">{t('DIY / Self-installer', 'DIY / Auto-instalador')}</option>
                       <option value="Contractor">{t('Contractor', 'Contratista')}</option>
-                      <option value="Commercial / Builder">{t('Commercial / Builder', 'Comercial / Constructor')}</option>
+                      <option value="Homeowner">{t('Homeowner', 'Propietario')}</option>
+                      <option value="Commercial / Municipal">{t('Commercial / Municipal', 'Comercial / Municipal')}</option>
                     </select>
                   </div>
                   <div><label style={formLabelStyle}>{t('Project type', 'Tipo de proyecto')}</label>

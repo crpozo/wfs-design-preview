@@ -1792,3 +1792,167 @@ article[style*="background: var(--ink)"], article[style*="background: rgb(38, 49
   border-radius: 16px !important; background: rgba(168, 197, 255, 0.1) !important; border-color: rgba(168, 197, 255, 0.28) !important;
 }
 [style*="border: 1px solid rgba(46, 89, 193, 0.4)"] { border-radius: 12px !important; }
+
+/* Configurador: formulario de cotizacion dentro del panel (tema 4.46 a 4.48). */
+.bld__quote {
+  margin-top: 22px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(255, 255, 255, .18);
+}
+.bld__quote-intro {
+  margin: 0 0 16px !important;
+  color: #fff !important;
+  font-size: 16px;
+}
+.bld__quote-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 16px;
+}
+.bld__quote label {
+  display: block;
+  margin: 0;
+}
+.bld__quote .span2 {
+  grid-column: 1/-1;
+}
+.bld__quote .lbl {
+  display: block;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, .72);
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.bld__quote input:not([type=file]),
+.bld__quote select,
+.bld__quote textarea {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  border-radius: 12px;
+  outline: none;
+  box-sizing: border-box;
+}
+.bld__quote input:focus,
+.bld__quote select:focus,
+.bld__quote textarea:focus {
+  box-shadow: 0 0 0 3px rgba(168, 197, 255, .45);
+}
+.bld__quote textarea {
+  min-height: 130px;
+  resize: vertical;
+  line-height: 1.5;
+}
+.bld__quote-file {
+  display: flex !important;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1.5px dashed rgba(255, 255, 255, .3);
+  border-radius: 12px;
+  cursor: pointer;
+  color: #fff;
+  background: rgba(255, 255, 255, .06);
+}
+.bld__quote-file-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .16);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.bld__quote-file strong {
+  display: block;
+  font-size: 15.5px;
+  font-weight: 600;
+}
+.bld__quote-file small {
+  display: block;
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, .65);
+  margin-top: 2px;
+}
+.bld__quote-file input {
+  display: none;
+}
+.bld__quote-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+.bld__quote-foot p {
+  margin: 0 !important;
+  font-family: var(--mono);
+  font-size: 13.5px !important;
+  letter-spacing: .04em;
+  color: rgba(255, 255, 255, .65) !important;
+  max-width: 300px;
+}
+.bld__quote-send {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 26px;
+  border-radius: 999px;
+  background: var(--tangerine);
+  color: #fff;
+  font-family: var(--sans);
+  font-size: 16px;
+  font-weight: 600;
+  border: 0;
+  cursor: pointer;
+  box-shadow: 0 12px 30px -10px rgba(46, 89, 193, .55);
+}
+.bld__quote-send[disabled] {
+  opacity: .6;
+  cursor: wait;
+}
+.bld__quote-ok {
+  padding: 22px 0 4px;
+  text-align: center;
+}
+.bld__quote-ok h3 {
+  font-family: var(--display);
+  font-size: 28px;
+  margin: 8px 0 10px;
+  color: #fff;
+}
+.bld__quote-ok p {
+  max-width: 420px;
+  margin: 0 auto !important;
+}
+.bld__quote-err {
+  margin: 14px 0 0 !important;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(46, 89, 193, .16);
+  border: 1px solid rgba(46, 89, 193, .5);
+  color: #fff !important;
+  font-size: 15px !important;
+}
+@media (max-width:767px) {
+  .bld__quote-grid {
+    grid-template-columns: 1fr;
+  }
+  .bld__quote-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .bld__quote-send {
+    justify-content: center;
+  }
+}

@@ -405,6 +405,14 @@
   var s = { product: FIJO.product, gate: FIJO.gate || opts.gateInicial || null, mat: FIJO.mat,
             opcion: null, ancho: null, marco: null, style: null, rails: null, height: null, color: null };
 
+  /* Formulario de cotizacion dentro de "Your build". Se abre con el boton,
+     se envia por el mismo camino que el formulario general (submitLead ->
+     wfs/v1/lead) y conserva lo que el visitante ya escribio aunque cambie una
+     opcion de la cerca. */
+  var cotizando = false;
+  var quoteValues = {};
+  var quoteEstado = null; /* null | 'enviando' | 'ok' | { error: '...' } */
+
   /* Que ofrece cada tipo de porton, segun lo que dice SU pagina: las tarjetas
      de obra y los materiales que se venden para ese porton. Un corredero no
      lleva aluminio y un rolling es chain link, y ofrecerlos era prometer algo
@@ -896,6 +904,164 @@
     return '';
   }
 
+  /* ── Cotizar desde la misma pagina ──────────────────────────────────────
+     Antes "Request a Quote" mandaba a /estimate/, que volvia a preguntar lo
+     que el visitante acababa de elegir aqui. Ahora el bloque "Your build"
+     rellena el formulario de cotizacion de ESTA pagina (FinalCTA, #contact)
+     con la configuracion y baja hasta el. El correo que recibe ventas trae la
+     configuracion en "Fence Configuration" y, en cercas, el enlace a la
+     herramienta de dibujo. */
+  var PROJECT_TYPE = { aluminum: 'Aluminum', 'chain-link': 'Chain Link', metal: 'Metal / DuraFence',
+                       vinyl: 'Vinyl / PVC', ecfence: 'EC Fence' };
+
+  function resumen() {
+    var lines = [];
+    if (s.product === 'gate') {
+      if (gateObj()) { lines.push('Gate type: ' + gateObj().label); }
+      if (s.opcion) { lines.push('Gate option: ' + s.opcion); }
+      if (s.ancho) { lines.push('Opening width: ' + s.ancho + ' ft'); }
+    }
+    if (m()) { lines.push('Material: ' + m().name); }
+    if (s.style && m()) { lines.push(m().styleLabel + ': ' + s.style); }
+    if (s.rails) { lines.push('Rails: ' + s.rails); }
+    if (s.height) { lines.push('Height: ' + s.height); }
+    if (s.color) { lines.push('Color: ' + s.color); }
+    var dibujo = enlaceDibujo();
+    var titulo = (s.product === 'gate' && gateObj() ? gateObj().label + ' gate' : (m() ? m().name + ' fence' : 'Fence'));
+    return {
+      project_type: s.product === 'gate' ? 'Gate System' : (PROJECT_TYPE[s.mat] || 'Other'),
+      configuration: lines.join(' \u00b7 '),
+      details: titulo + ' configured on the website:\n' + lines.join('\n') +
+               '\n\nApprox. linear feet, location/zip, timeline: ',
+      drawing_link: dibujo || ''
+    };
+  }
+
+  /* Traduce la configuracion al arbol real de app.westernfencesupply.com
+     (window.WFS_FLOW, el mismo que usa /estimate). Se avanza mientras cada
+     pregunta tenga respuesta en lo elegido aqui; donde no la hay, el enlace
+     abre la app en esa pregunta y la contesta el visitante. Solo cercas: la
+     herramienta no dibuja portones sueltos. */
+  var FLOW_MAT = { aluminum: 'Aluminum Fence', 'chain-link': 'Chain Link Fence', metal: 'Metal Fence', vinyl: 'Vinyl Fence' };
+  var FLOW_APP_BASE = window.WFS_APP_BASE || 'https://app.westernfencesupply.com';
+
+  function respuestaFlow(h, opciones) {
+    var por = function (t) { return opciones.filter(function (o) { return o.t === t; })[0] || null; };
+    var mat = s.mat, st = s.style || '';
+    if (h === 'Choose Height') {
+      return s.height ? por(parseInt(s.height, 10) + ' Feet') : null;
+    }
+    if (h === 'Choose Type of Fence') {
+      if (mat === 'aluminum') { return por(st === 'Pool Code' ? 'Commercial' : 'Residential'); }
+      if (mat === 'chain-link') { return por(st === 'Heavy Gauge' ? 'Heavy Commercial' : 'Residential'); }
+      return null;
+    }
+    if (h === 'Choose Color') {
+      if (mat === 'chain-link') {
+        return por({ 'Galvanized': 'Galvanized', 'Black PVC-coated': 'Black Vinyl Coated', 'Green PVC-coated': 'Green Vinyl Coated' }[st] || '');
+      }
+      if (!s.color) { return null; }
+      return por(mat === 'vinyl' && s.color === 'Tan' ? 'Sand' : s.color);
+    }
+    if (h === 'Choose Style' && mat === 'aluminum') {
+      return por({
+        '2-Rail Smooth Bottom': '2 rail smooth bottom residential',
+        '2-Rail Smooth, 3" Spacing': '2 rail smooth bottom residential',
+        '3-Rail Rake Bottom': '3 rail rake bottom residential',
+        '3-Rail Puppy Picket': '3 rail puppy picket bottom residential',
+        'Pool Code': '2 rail smooth bottom commercial (Pool Code)'
+      }[st] || '');
+    }
+    if (h === 'Choose Your Style') {
+      if (mat === 'metal') { return por({ Modern: 'Modern Style', Original: 'Original Style' }[st] || ''); }
+      if (mat === 'vinyl') { return por({ Privacy: 'Vinyl Privacy Fence', 'Semi-Privacy': 'Vinyl Semi Privacy Fence', Picket: 'Vinyl Picket Fence' }[st] || ''); }
+      return null;
+    }
+    if (h === 'Choose Design' && mat === 'vinyl') {
+      return por({ Privacy: 'Standard Vinyl Privacy Fence', 'Semi-Privacy': 'Standard Vinyl Semi Privacy Fence' }[st] || '');
+    }
+    if (h === 'Choose Number of Rails') {
+      return s.rails ? por(parseInt(s.rails, 10) + ' Rails') : null;
+    }
+    return null;
+  }
+
+  function enlaceDibujo() {
+    var F = window.WFS_FLOW;
+    if (!F || !F['/'] || s.product !== 'fence' || !FLOW_MAT[s.mat]) { return null; }
+    var pick = F['/'].o.filter(function (o) { return o.t === FLOW_MAT[s.mat]; })[0];
+    if (!pick) { return null; }
+    var path = pick.to;
+    while (F[path]) {
+      var o = respuestaFlow(F[path].h, F[path].o);
+      if (!o) { break; }
+      path = o.to;
+    }
+    if (!F[path]) { return FLOW_APP_BASE + path; }
+    return FLOW_APP_BASE + '/goto?m=1&c=' + path.split('/').pop();
+  }
+
+  var QUOTE_AUDIENCE = ['Contractor', 'Homeowner', 'Commercial / Municipal'];
+  var QUOTE_PROJECT = ['Vinyl / PVC', 'Aluminum', 'Chain Link', 'Metal / DuraFence', 'EC Fence', 'Gate System', 'Other'];
+  var QUOTE_SOURCE = ['Google Search', 'AI Assistant (ChatGPT, Claude, Gemini, Grok, etc.)', 'Facebook', 'Instagram', 'TikTok',
+    'Yard Signs / Job Site Signs', 'Referral / Word of Mouth', 'Contractor / Installer Recommendation',
+    'Recurring Customer', 'Driving By / Walk-In / Store Visit', 'TV Commercial', 'Other'];
+
+  function campo(name, label, tipo, extra) {
+    var v = quoteValues[name] || '';
+    return '<label' + (extra && extra.span ? ' class="span2"' : '') + '><span class="lbl">' + esc(label) + '</span>' +
+      '<input type="' + tipo + '" name="' + name + '"' + (extra && extra.req ? ' required' : '') +
+      ' placeholder="' + esc((extra && extra.ph) || '') + '" value="' + esc(v) + '"></label>';
+  }
+  function selector(name, label, lista, vacio) {
+    var v = quoteValues[name] || '';
+    return '<label><span class="lbl">' + esc(label) + '</span><select name="' + name + '">' +
+      (vacio ? '<option value="">' + esc(vacio) + '</option>' : '') +
+      lista.map(function (o) {
+        var t = o.indexOf('(') > 0 && name === 'source' ? o : o;
+        return '<option value="' + esc(o.split(' (')[0]) + '"' + (o.split(' (')[0] === v ? ' selected' : '') + '>' + esc(t) + '</option>';
+      }).join('') + '</select></label>';
+  }
+
+  function formularioCotizacion() {
+    var info = resumen();
+    if (quoteEstado === 'ok') {
+      return '<div class="bld__quote"><div class="bld__quote-ok">' +
+        '<span class="wfs-kicker">Submitted</span>' +
+        '<h3>Thanks, we\'ll be in touch.</h3>' +
+        '<p>One of our reps will reach out within 24 hours with stock, pricing and lead time for this build.</p>' +
+        '</div></div>';
+    }
+    var enviando = quoteEstado === 'enviando';
+    if (!quoteValues.project_type) { quoteValues.project_type = info.project_type; }
+    if (quoteValues.details === undefined) { quoteValues.details = info.details; }
+    return '<form class="bld__quote" novalidate>' +
+      '<p class="bld__quote-intro">Tell us where to send the quote. Your build goes with it.</p>' +
+      '<div class="bld__quote-grid">' +
+        campo('name', 'Full name', 'text', { req: true, ph: 'Jane Smith' }) +
+        campo('company', 'Company (optional)', 'text', { ph: 'Acme Fence Co.' }) +
+        campo('email', 'Email', 'email', { req: true, ph: 'jane@email.com' }) +
+        campo('phone', 'Phone', 'tel', { req: true, ph: '(239) 555-0142' }) +
+        selector('audience', 'I am a', QUOTE_AUDIENCE) +
+        selector('project_type', 'Project type', QUOTE_PROJECT) +
+        '<div class="span2">' + selector('source', 'How did you hear about us?', QUOTE_SOURCE, 'Select an option') + '</div>' +
+        '<label class="span2"><span class="lbl">Project details</span>' +
+          '<textarea name="details" rows="6" placeholder="Approx. linear feet, location/zip, timeline, anything else relevant\u2026">' + esc(quoteValues.details) + '</textarea></label>' +
+        '<label class="span2 bld__quote-file"><span class="bld__quote-file-ico" aria-hidden="true">\u2191</span>' +
+          '<span><strong>' + esc(quoteValues._fileName || 'Upload your drawing or layout (optional)') + '</strong>' +
+          '<small>' + (quoteValues._fileName ? 'Tap to choose a different file' : 'PDF, JPG or PNG \u00b7 up to 10 MB') + '</small></span>' +
+          '<input type="file" name="drawing" accept=".pdf,.jpg,.jpeg,.png,.heic,.webp"></label>' +
+      '</div>' +
+      '<input type="hidden" name="configuration" value="' + esc(info.configuration) + '">' +
+      (info.drawing_link ? '<input type="hidden" name="drawing_link" value="' + esc(info.drawing_link) + '">' : '') +
+      '<div class="bld__quote-foot">' +
+        '<p>By submitting, you agree to be contacted by Western Fence Supply.</p>' +
+        '<button type="submit" class="bld__quote-send"' + (enviando ? ' disabled' : '') + '>' + (enviando ? 'Sending\u2026' : 'Request quote \u2192') + '</button>' +
+      '</div>' +
+      (quoteEstado && quoteEstado.error ? '<p class="bld__quote-err" role="alert">' + esc(quoteEstado.error) + '</p>' : '') +
+    '</form>';
+  }
+
   function pintarPasos() {
     var lista = steps();
     /* Ningun paso se cierra al contestarlo. Elegir abre el siguiente, y el que
@@ -925,6 +1091,7 @@
 
     if (completo()) {
       var k = sheetKey();
+      var dibujo = enlaceDibujo();
       var titulo = [m().name, s.style, s.height, s.color]
         .filter(Boolean).join(' · ');
       html += '<div class="bld__done">' +
@@ -932,9 +1099,11 @@
         '<h2>' + esc((s.product === 'gate' ? gateObj().label + ' gate · ' : '') + titulo) + '</h2>' +
         '<p>Send it over with your linear footage and we come back with pricing in 24 hours.</p>' +
         '<div class="bld__actions">' +
-          '<a class="btn btn-primary" href="estimate.html">Request a Quote</a>' +
+          (cotizando ? '' : '<button class="btn btn-primary" type="button" data-act="quote">Request a Quote</button>') +
+          (dibujo ? '<a class="btn btn-ghost on-dark" data-act="draw" href="' + esc(dibujo) + '" target="_blank" rel="noopener">Draw this fence \u2197</a>' : '') +
           '<a class="btn btn-ghost on-dark" href="specs.html">Browse all spec sheets</a>' +
         '</div>' +
+        (cotizando ? formularioCotizacion() : '') +
         '<div class="bld__sheet">' + (k ?
           'Spec sheet for this build: <a href="https://crpozo.github.io/wfs-design-preview/assets/specs/' + k + '.pdf" download>' + esc(k) + '.pdf</a>' :
           '<span class="none">No spec sheet drawn for this exact build yet. Ask us and we will send the closest one.</span>') +
@@ -961,11 +1130,24 @@
       });
       return;
     }
+    var act = e.target.closest('[data-act="quote"]');
+    if (act) {
+      e.preventDefault();
+      if (typeof window.submitLead !== 'function') { window.WFSBuilder.cotizar(resumen()); return; }
+      cotizando = true; quoteEstado = null;
+      render();
+      var f = root.querySelector('.bld__quote input[name="name"]');
+      if (f) { try { f.focus({ preventScroll: true }); } catch (err) {} }
+      return;
+    }
+    /* Las pulsaciones dentro del formulario no son opciones de la cerca. */
+    if (e.target.closest('.bld__quote')) { return; }
     var edit = e.target.closest('[data-edit]');
     if (edit) { reabierto[edit.dataset.edit] = true; return render(); }
     var b = e.target.closest('[data-set]');
     if (!b) { return; }
     var campo = b.dataset.set, v = b.dataset.v;
+    if (quoteEstado !== 'enviando') { cotizando = false; quoteEstado = null; }
 
     /* Cambiar algo de arriba invalida lo de abajo: un perfil de vinilo no
        existe en chain link, y un ancho de porton no aplica a una cerca. */
@@ -1001,6 +1183,43 @@
     if (campo === 'style' && s.height && alturas().indexOf(s.height) === -1) { s.height = null; }
 
     render();
+  });
+
+  root.addEventListener('input', function (e) {
+    var el = e.target;
+    if (!el.closest('.bld__quote') || !el.name) { return; }
+    if (el.type === 'file') {
+      quoteValues._fileName = el.files && el.files[0] ? el.files[0].name : '';
+      var lbl = el.closest('.bld__quote-file');
+      if (lbl) {
+        lbl.querySelector('strong').textContent = quoteValues._fileName || 'Upload your drawing or layout (optional)';
+        lbl.querySelector('small').textContent = quoteValues._fileName ? 'Tap to choose a different file' : 'PDF, JPG or PNG \u00b7 up to 10 MB';
+      }
+      return;
+    }
+    quoteValues[el.name] = el.value;
+  });
+  root.addEventListener('change', function (e) {
+    var el = e.target;
+    if (el.closest('.bld__quote') && el.name && el.type !== 'file') { quoteValues[el.name] = el.value; }
+  });
+
+  root.addEventListener('submit', function (e) {
+    var form = e.target.closest('.bld__quote');
+    if (!form) { return; }
+    e.preventDefault();
+    if (quoteEstado === 'enviando') { return; }
+    if (!form.checkValidity()) { form.reportValidity(); return; }
+    quoteEstado = 'enviando';
+    var promesa = window.submitLead(form, { form: 'quote', formName: 'Build Quote Form', subject: 'Material Quote Request' });
+    render();
+    promesa.then(function () {
+      quoteEstado = 'ok';
+      render();
+    }, function (err) {
+      quoteEstado = { error: (err && err.message) || "We couldn't send your request. Please call us at (239) 465-2482 or email sales@westernfencesupply.com." };
+      render();
+    });
   });
 
   /* La proporcion depende de la imagen ya cargada y del tamaño en pantalla:
@@ -1046,6 +1265,66 @@
 
   window.WFSBuilder = {
     instancias: [],
+    /* Rellena el formulario de cotizacion de la pagina (#contact) con la
+       configuracion y baja hasta el. Si la pagina no tiene formulario, se va
+       a /estimate/ como antes. Los campos son los que FinalCTA envia al
+       endpoint de leads: project_type, details, configuration, drawing_link. */
+    cotizar: function (info) {
+      var sec = document.getElementById('contact');
+      var form = sec && sec.querySelector('form');
+      if (!form) {
+        var map = window.WFS_LINKS || {};
+        window.location.href = map['estimate.html'] || '/estimate/';
+        return false;
+      }
+      var set = function (el, v) {
+        if (!el) { return; }
+        el.value = v;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+      var hidden = function (name, v) {
+        var el = form.querySelector('input[name="' + name + '"]');
+        if (!v) { if (el && el.dataset.wfsBuilder) { el.remove(); } return; }
+        if (!el) {
+          el = document.createElement('input');
+          el.type = 'hidden'; el.name = name; el.dataset.wfsBuilder = '1';
+          form.appendChild(el);
+        }
+        el.value = v;
+      };
+      var tipo = form.querySelector('select[name="project_type"]');
+      if (tipo && Array.prototype.some.call(tipo.options, function (o) { return o.value === info.project_type; })) {
+        set(tipo, info.project_type);
+      }
+      var det = form.querySelector('textarea[name="details"]');
+      if (det && (!det.value.trim() || det.dataset.wfsBuilder)) {
+        det.dataset.wfsBuilder = '1';
+        set(det, info.details);
+      }
+      hidden('configuration', info.configuration);
+      hidden('drawing_link', info.drawing_link);
+      /* Mismo criterio que ir(): el suave nativo se congela con la pestaña en
+         segundo plano o se cancela por el anclaje de scroll. Ademas, las fotos
+         con carga diferida que hay por encima mueven el formulario mientras
+         se baja, asi que se vuelve a alinear un par de veces. scrollIntoView
+         respeta el scroll-margin-top del propio formulario (cabecera fija). */
+      var quieto = document.hidden ||
+        (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      sec.scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', block: 'start' });
+      var alinear = function () {
+        var top = sec.getBoundingClientRect().top;
+        var margen = parseFloat(getComputedStyle(sec).scrollMarginTop) || 0;
+        if (Math.abs(top - margen) > 40) { sec.scrollIntoView({ behavior: 'auto', block: 'start' }); }
+      };
+      setTimeout(alinear, 900);
+      setTimeout(alinear, 1800);
+      setTimeout(function () {
+        var n = form.querySelector('input[name="name"]');
+        if (n && !n.value) { try { n.focus({ preventScroll: true }); } catch (err) {} }
+      }, 1000);
+      return true;
+    },
     mount: function (root, opts) {
       if (!root) { return null; }
       medirCabecera();

@@ -16,7 +16,15 @@ const ArticlesHero = () => {
 };
 
 const ALL_ARTICLES = [
-  { tag: 'Materials', title: { EN: 'Top 4 Durable Fence Materials for SW Florida', ES: 'Los 4 mejores materiales de cerca duraderos para el suroeste de Florida' }, read: '6 min', img: 'aluminum' }, { tag: 'How-to', title: { EN: 'How to Measure for Fence Material in Florida', ES: 'Cómo medir el material de cerca en Florida' }, read: '4 min', img: 'gate-sliding' }, { tag: 'Pricing', title: { EN: 'How Much Does a Fence Cost in Florida in 2026?', ES: '¿Cuánto cuesta una cerca en Florida en 2026?' }, read: '8 min', img: 'vinyl' }, { tag: 'Code', title: { EN: 'Florida Pool Code: Enclosure Requirements Explained', ES: 'Código de piscinas de Florida: requisitos de cerramiento explicados' }, read: '7 min', img: 'gate-single' }, { tag: 'Comparison', title: { EN: 'Aluminum vs Vinyl vs Chain Link, Picking a System', ES: 'Aluminio vs vinilo vs malla ciclónica: cómo elegir un sistema' }, read: '9 min', img: 'metal' }, { tag: 'HVHZ', title: { EN: 'Hurricane Zone Fencing: EC Fence vs DuraFence', ES: 'Cercas para zona de huracanes: EC Fence vs DuraFence' }, read: '5 min', img: 'ecfence' }, { tag: 'Install', title: { EN: 'When to Hire an Installer vs DIY Your Fence Project', ES: 'Cuándo contratar a un instalador o hacer tu proyecto de cerca por tu cuenta' }, read: '6 min', img: 'shop' }, { tag: 'Maintenance', title: { EN: 'Aluminum Fence Care in Salt Air: 4 Tips for Coastal FL', ES: 'Cuidado de cercas de aluminio en aire salino: 4 consejos para la costa de Florida' }, read: '4 min', img: 'gate-cantilever' }, { tag: 'Gates', title: { EN: 'Ready-to-assemble Gates vs Field-Built: What to Order', ES: 'Portones listos para ensamblar vs fabricados en obra: qué pedir' }, read: '5 min', img: 'gate-double' },
+  { tag: 'Materials', title: { EN: 'Top 4 Durable Fence Materials For Your Home', ES: 'Los 4 materiales de cerca más duraderos para tu casa' }, read: '3 min', img: 'aluminum', href: '/top-4-durable-fence-materials-for-your-home/' },
+  { tag: 'How-to', title: { EN: 'How to Measure for a Fence in Florida', ES: 'Cómo medir para una cerca en Florida' }, read: '10 min', img: 'gate-sliding', href: '/how-to-measure-for-fence-material/' },
+  { tag: 'Pricing', title: { EN: 'How Much Does a Fence Cost in Florida?', ES: '¿Cuánto cuesta una cerca en Florida?' }, read: '12 min', img: 'vinyl', href: '/how-much-does-fence-cost-florida/' },
+  { tag: 'Code', title: { EN: 'Florida Pool Code: Enclosure Requirements Explained', ES: 'Código de piscinas de Florida: requisitos de cerramiento explicados' }, read: '7 min', img: 'gate-single', href: '/pool-code/' },
+  { tag: 'Comparison', title: { EN: 'Vinyl vs. Aluminum vs. DuraFence (EC Fence): Cost, Wind Ratings and Lifespan', ES: 'Vinilo vs. aluminio vs. DuraFence (EC Fence): costo, resistencia al viento y vida útil' }, read: '3 min', img: 'metal', href: '/vinyl-vs-aluminum-vs-durafence-ec-fence-cost-wind-ratings-and-lifespan-comparison/' },
+  { tag: 'HVHZ', title: { EN: 'What Is EC Fence Material? The Ultimate Guide to EC Fence Products', ES: '¿Qué es el material EC Fence? La guía completa de productos EC Fence' }, read: '3 min', img: 'ecfence', href: '/what-is-ec-fence-material-the-ultimate-guide-to-ec-fence-products/' },
+  { tag: 'Install', title: { EN: 'How to Install a Vinyl Fence in Southwest Florida', ES: 'Cómo instalar una cerca de vinilo en el suroeste de Florida' }, read: '5 min', img: 'shop', href: '/how-to-install-a-vinyl-fence/' },
+  { tag: 'Materials', title: { EN: 'What Are the Best Fence Materials for Florida Weather?', ES: '¿Cuáles son los mejores materiales de cerca para el clima de Florida?' }, read: '3 min', img: 'gate-cantilever', href: '/what-are-the-best-fence-materials-for-florida-weather/' },
+  { tag: 'Gates', title: { EN: 'How to Calculate Your Gate Allowances When Ordering Fencing Materials', ES: 'Cómo calcular el espacio de los portones al pedir material de cerca' }, read: '3 min', img: 'gate-double', href: '/how-to-calculate-your-gate-allowances-when-ordering-fencing-materials/' },
 ];
 
 /* Display translations for article tags (tag string kept as-is for filter logic) */
@@ -31,7 +39,7 @@ const ArticlesFeatured = () => {
   const Card = ({ a, big = false }) => {
     const [hover, setHover] = React.useState(false);
     return (
-    <a href="#featured"
+    <a href={a.href}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       style={{
@@ -92,11 +100,11 @@ const ArticleCard = ({ p }) => {
   const t = useT();
   const [hover, setHover] = React.useState(false);
   return (
-    <article
+    <a href={p.href}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       style={{
-        display: 'flex', flexDirection: 'column', cursor: 'pointer', borderRadius: 20, overflow: 'hidden', background: 'var(--white)', border: '1px solid rgba(38, 49, 102,0.08)', transform: hover ? 'translateY(-5px)' : 'none', boxShadow: hover ? '0 24px 46px -22px rgba(38, 49, 102,0.4)' : 'none', transition: 'transform 0.2s ease, box-shadow 0.2s ease', }}>
+        textDecoration: 'none', color: 'inherit', display: 'flex', flexDirection: 'column', cursor: 'pointer', borderRadius: 20, overflow: 'hidden', background: 'var(--white)', border: '1px solid rgba(38, 49, 102,0.08)', transform: hover ? 'translateY(-5px)' : 'none', boxShadow: hover ? '0 24px 46px -22px rgba(38, 49, 102,0.4)' : 'none', transition: 'transform 0.2s ease, box-shadow 0.2s ease', }}>
       <div style={{ position: 'relative', aspectRatio: '16 / 10', overflow: 'hidden', background: '#263166' }}>
         <img loading="lazy" decoding="async" src={FENCE_IMG[p.img]} alt=""
           style={{
@@ -121,7 +129,7 @@ const ArticleCard = ({ p }) => {
           </span>
         </div>
       </div>
-    </article>
+    </a>
   );
 };
 

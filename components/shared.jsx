@@ -755,6 +755,9 @@ async function submitLead(formEl, meta) {
   fd.append('_page', (location.pathname.split('/').filter(Boolean).pop() || 'homepage'));
   try { fd.append('_lang', localStorage.getItem('wfs:lang') || 'EN'); } catch (err) { fd.append('_lang', 'EN'); }
   fd.append('_url', location.href);
+  const formName = meta.formName || meta.form || 'lead';
+  fd.append('_form_name', formName);
+  try { window.WFSAttribution && fd.append('_attribution', JSON.stringify(window.WFSAttribution.get())); } catch (err) {}
 
   const endpoint = window.WFS_FORM_ENDPOINT;
   if (endpoint) {
@@ -765,6 +768,10 @@ async function submitLead(formEl, meta) {
     if (!res.ok || !data.ok) {
       throw new Error(data.message || 'No pudimos enviar el formulario.');
     }
+    try {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({ event: 'form_submit', form_name: formName, page_url: location.href });
+    } catch (err) {}
     return data;
   }
 
@@ -806,3 +813,130 @@ function openLiveChat(e) {
 }
 
 Object.assign(window, { WFS_LEAD_TO, submitLead, openLiveChat });
+
+/* Formularios: telefono valido (solo digitos y signos de telefono, 10 a 15
+   digitos) y zona de fotos del reclamo de garantia (nombre de los archivos
+   elegidos y arrastrar y soltar). Escucha en document, asi cubre todos los
+   formularios sin tocar cada componente. */
+(function () {
+  var ALLOWED = /[^0-9()+.\-\s]/g;
+  function digits(v) {
+    return (v || "").replace(/\D/g, "").length;
+  }
+  function checkPhone(el) {
+    var n = digits(el.value),
+      msg = "";
+    if (el.value && (n < 10 || n > 15)) {
+      msg =
+        (document.documentElement.lang || "").indexOf("es") === 0
+          ? "Escribe un tel\xE9fono v\xE1lido de 10 d\xEDgitos, por ejemplo (239) 555-0142."
+          : "Please enter a valid 10-digit phone number, like (239) 555-0142.";
+    }
+    el.setCustomValidity(msg);
+  }
+  document.addEventListener(
+    "focusin",
+    function (e) {
+      var el = e.target;
+      if (el && el.matches && el.matches("input[type=tel]")) {
+        el.setAttribute("inputmode", "tel");
+        el.setAttribute("autocomplete", "tel");
+        el.setAttribute("maxlength", "20");
+      }
+    },
+    true,
+  );
+  document.addEventListener(
+    "input",
+    function (e) {
+      var el = e.target;
+      if (!el || !el.matches || !el.matches("input[type=tel]")) {
+        return;
+      }
+      var clean = el.value.replace(ALLOWED, "");
+      if (clean !== el.value) {
+        var pos = el.selectionStart - (el.value.length - clean.length);
+        el.value = clean;
+        try {
+          el.setSelectionRange(pos, pos);
+        } catch (err) {}
+      }
+      checkPhone(el);
+    },
+    true,
+  );
+  document.addEventListener(
+    "invalid",
+    function (e) {
+      var el = e.target;
+      if (el && el.matches && el.matches("input[type=tel]")) {
+        checkPhone(el);
+      }
+    },
+    true,
+  );
+  function zoneFor(input) {
+    return document.querySelector('label[data-wfs-drop="' + input.id + '"]');
+  }
+  function showPicked(input) {
+    var zone = zoneFor(input);
+    if (!zone) {
+      return;
+    }
+    var out = zone.querySelector(".wfs-picked");
+    if (!out) {
+      out = document.createElement("div");
+      out.className = "wfs-picked mono";
+      out.style.cssText = "font-size:13px;letter-spacing:.08em;color:var(--ink);font-weight:700;";
+      zone.appendChild(out);
+    }
+    var names = [].map.call(input.files || [], function (f) {
+      return f.name;
+    });
+    out.textContent = names.length
+      ? names.length + " file" + (names.length > 1 ? "s" : "") + ": " + names.join(", ")
+      : "";
+  }
+  document.addEventListener(
+    "change",
+    function (e) {
+      var el = e.target;
+      if (el && el.type === "file" && zoneFor(el)) {
+        showPicked(el);
+      }
+    },
+    true,
+  );
+  ["dragover", "dragenter"].forEach(function (t) {
+    document.addEventListener(t, function (e) {
+      var z = e.target.closest && e.target.closest("label[data-wfs-drop]");
+      if (z) {
+        e.preventDefault();
+        z.style.background = "#f3f5f8";
+      }
+    });
+  });
+  document.addEventListener("dragleave", function (e) {
+    var z = e.target.closest && e.target.closest("label[data-wfs-drop]");
+    if (z) {
+      z.style.background = "#ffffff";
+    }
+  });
+  document.addEventListener("drop", function (e) {
+    var z = e.target.closest && e.target.closest("label[data-wfs-drop]");
+    if (!z) {
+      return;
+    }
+    e.preventDefault();
+    z.style.background = "#ffffff";
+    var input = document.getElementById(z.getAttribute("data-wfs-drop"));
+    if (input && e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+      try {
+        input.files = e.dataTransfer.files;
+      } catch (err) {
+        return;
+      }
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  });
+})();

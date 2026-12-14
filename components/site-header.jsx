@@ -9,6 +9,15 @@ const SiteHeader = ({ active }) => {
   const [mobileExpanded, setMobileExpanded] = React.useState(null);
   const [modeToast, setModeToast] = React.useState(null);
   const firstModeRender = React.useRef(true);
+  const [isPhone, setIsPhone] = React.useState(() => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(max-width: 600px)').matches);
+  React.useEffect(() => {
+    if (!window.matchMedia) return;
+    const mq = window.matchMedia('(max-width: 600px)');
+    const on = () => setIsPhone(mq.matches);
+    on();
+    mq.addEventListener ? mq.addEventListener('change', on) : mq.addListener(on);
+    return () => { mq.removeEventListener ? mq.removeEventListener('change', on) : mq.removeListener(on); };
+  }, []);
   React.useEffect(() => {
     if (firstModeRender.current) { firstModeRender.current = false; return; }
     setModeToast(curMode);
@@ -160,9 +169,9 @@ const SiteHeader = ({ active }) => {
               </svg>
               {t('Draw Your Fence', 'Dibuja tu cerca')}
             </a>
-            <a href="contact.html#get-a-quote" className="wfs-quote-pill" style={{
+            <a href={isPhone ? 'tel:2394652482' : 'contact.html#get-a-quote'} className="wfs-quote-pill" style={{
               display: 'inline-flex', alignItems: 'center', gap: 8, padding: '6px 6px 6px 15px', borderRadius: 999, background: 'var(--ink)', color: 'var(--white)', fontFamily: 'var(--sans)', fontSize: 14.5, fontWeight: 700, letterSpacing: '0.01em', whiteSpace: 'nowrap', transition: 'background 0.2s ease, transform 0.2s ease', }}
-            aria-label={t('Get a Free Quote', 'Cotización gratis')}
+            aria-label={isPhone ? t('Call Western Fence Supply', 'Llamar a Western Fence Supply') : t('Get a Free Quote', 'Cotización gratis')}
             onMouseEnter={e => { e.currentTarget.style.background = 'var(--laser-blue)'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
             onMouseLeave={e => { e.currentTarget.style.background = 'var(--ink)'; e.currentTarget.style.transform = 'none'; }}>
               <span className="wfs-quote-pill__dot" style={{

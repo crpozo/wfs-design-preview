@@ -8,7 +8,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-define( 'WFS_VERSION', '4.45.30' );
+define( 'WFS_VERSION', '4.48.0' );
 
 /** Base de las imagenes y videos. Se puede sobreescribir en wp-config.php. */
 if ( ! defined( 'WFS_ASSETS' ) ) {
@@ -239,6 +239,229 @@ function wfs_font_face() {
 	echo '<style id="wfs-mirano">' . $css . "</style>\n";
 }
 add_action( 'wp_head', 'wfs_font_face', 1 );
+
+/**
+ * Google Analytics 4 (gtag.js) en todas las paginas.
+ *
+ * Pedido por WFS el 22 oct 2026. Se imprime desde wp_head, que es la unica via
+ * por la que todas las plantillas del tema (index.php y las del blog) arman su
+ * <head>, asi que carga en todo el sitio y no solo en la portada. Antes de
+ * anadirlo se comprobo que este ID no estuviera ya en el tema ni dentro de los
+ * contenedores de Google Tag Manager que Site Kit inyecta (esos configuran
+ * otras propiedades). Para cambiar la propiedad basta con editar la constante.
+ */
+define( 'WFS_GA4_ID', 'G-ENKBCJNZRD' );
+
+function wfs_google_analytics() {
+	if ( ! WFS_GA4_ID ) { return; }
+	$id = esc_attr( WFS_GA4_ID );
+	echo <<<HTML
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id={$id}"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', '{$id}');
+</script>
+
+HTML;
+}
+add_action( 'wp_head', 'wfs_google_analytics', 1 );
+
+/**
+ * Captura de campana (cookie wfs_attribution, first touch, 90 dias).
+ * Es el mismo archivo que usa Draw My Fence (public/js/wfs-attribution.js).
+ * Los formularios leen el resultado al enviar, en submitLead.
+ */
+function wfs_attribution_script() {
+	echo '<script defer src="' . esc_url( get_theme_file_uri( 'apps/wfs-attribution.js' ) . '?ver=' . WFS_VERSION ) . '"></script>' . "\n";
+}
+add_action( 'wp_head', 'wfs_attribution_script', 1 );
+
+/**
+ * Enlaces internos sin parametros de seguimiento (4.47.2, 16 nov 2026).
+ *
+ * Una etiqueta de HTML personalizado del contenedor GTM-KSL6VH48
+ * (appendParametersToLinks) copia el identificador de la cookie _ga como
+ * client_id, y los utm_*, gclid y fbclid de la URL, en TODOS los enlaces
+ * internos. Google ejecuta ese codigo al rastrear y en cada rastreo recibe un
+ * _ga nuevo, asi que descubre miles de variantes de cada pagina: 9,801 URL
+ * "alternativas con canonica adecuada" en Search Console (nov 2026).
+ *
+ * Este script no toca el contenedor: cuando esa etiqueta cambia un enlace, lo
+ * devuelve a su forma limpia. La campana del visitante no se pierde, porque ya
+ * queda guardada en la cookie wfs_attribution. Tambien quita client_id de la
+ * barra de direcciones (no los utm_*, que GA4 necesita para atribuir la visita).
+ * Va en <head> con prioridad 0: antes de GA4 y de los contenedores de GTM.
+ */
+function wfs_clean_tracking_links() {
+	?>
+<script>
+(function(){
+  var STRIP=/^(client_id|utm_[a-z_]+|gclid|fbclid|ttclid)$/i;
+  try{
+    var here=new URL(location.href);
+    if(here.searchParams.has('client_id')){
+      here.searchParams.delete('client_id');
+      var q=here.searchParams.toString();
+      history.replaceState(history.state,'',here.pathname+(q?'?'+q:'')+here.hash);
+    }
+  }catch(e){}
+  function clean(a){
+    var h=a.getAttribute('href');
+    if(!h||h.indexOf('?')===-1){return;}
+    var u; try{u=new URL(h,location.href);}catch(e){return;}
+    if(u.origin!==location.origin){return;}
+    var keys=[],changed=false; u.searchParams.forEach(function(v,k){keys.push(k);});
+    keys.forEach(function(k){ if(STRIP.test(k)){u.searchParams.delete(k);changed=true;} });
+    if(!changed){return;}
+    var q=u.searchParams.toString();
+    a.setAttribute('href',(/^https?:/i.test(h)?u.origin:'')+u.pathname+(q?'?'+q:'')+u.hash);
+  }
+  function sweep(root){
+    if(!root||!root.querySelectorAll){return;}
+    if(root.tagName==='A'){clean(root);}
+    var list=root.querySelectorAll('a[href*="?"]');
+    for(var i=0;i<list.length;i++){clean(list[i]);}
+  }
+  function start(){
+    sweep(document);
+    if(!window.MutationObserver){return;}
+    new MutationObserver(function(muts){
+      for(var i=0;i<muts.length;i++){
+        var m=muts[i];
+        if(m.type==='attributes'){ if(m.target.tagName==='A'){clean(m.target);} }
+        else{ for(var j=0;j<m.addedNodes.length;j++){ if(m.addedNodes[j].nodeType===1){sweep(m.addedNodes[j]);} } }
+      }
+    }).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['href']});
+  }
+  if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',start);}else{start();}
+  window.addEventListener('load',function(){sweep(document);});
+})();
+</script>
+	<?php
+}
+add_action( 'wp_head', 'wfs_clean_tracking_links', 0 );
+
+/**
+ * Training Companion fuera de Google (pedido por WFS, 16 nov 2026): es una
+ * herramienta interna. noindex en la pagina, en la cabecera HTTP y fuera del
+ * sitemap de Yoast. La app del plugin (wp-content/plugins/wfs-training-companion/app/)
+ * es HTML estatico y lleva su propia etiqueta robots.
+ */
+function wfs_is_training_companion() {
+	return is_page( 'training-companion' );
+}
+add_filter( 'wpseo_robots', function ( $robots ) {
+	return wfs_is_training_companion() ? 'noindex, nofollow' : $robots;
+}, 99 );
+add_filter( 'wp_robots', function ( $robots ) {
+	if ( wfs_is_training_companion() ) {
+		$robots['noindex']  = true;
+		$robots['nofollow'] = true;
+		unset( $robots['index'], $robots['follow'] );
+	}
+	return $robots;
+}, 99 );
+add_action( 'template_redirect', function () {
+	if ( wfs_is_training_companion() && ! headers_sent() ) {
+		header( 'X-Robots-Tag: noindex, nofollow', true );
+	}
+}, 0 );
+/**
+ * Fase 2, punto 6: la presentacion (con el video del recorrido) solo para
+ * quien inicio sesion en la app. La app usa su propio inicio de sesion
+ * (WFS_TC_Auth, cookie wordpress_wfs_tc, que tambien salta la cache de Kinsta).
+ * Sin sesion se manda a la pantalla de acceso de la app, que ya es noindex.
+ * Los administradores de WordPress pueden verla para editarla.
+ */
+add_action( 'template_redirect', function () {
+	if ( ! wfs_is_training_companion() ) { return; }
+	nocache_headers();
+	$ok = current_user_can( 'edit_pages' )
+		|| ( class_exists( 'WFS_TC_Auth' ) && WFS_TC_Auth::is_logged_in() );
+	if ( ! $ok ) {
+		wp_safe_redirect( home_url( '/training/' ), 302 );
+		exit;
+	}
+}, 1 );
+
+/**
+ * Fase 2, punto 2.1: paginas internas o viejas.
+ * - /test-form/: solo para pruebas internas. Sin sesion de editor da 404.
+ * - /pay/ y /test-form/: noindex.
+ * - Fuera del sitemap: esas dos, las que redirigen y la entrada vieja "faq"
+ *   (la pagina /faq/ se queda en el sitemap de paginas, punto 2.7).
+ */
+function wfs_noindex_pages() {
+	return array( 'test-form', 'pay' );
+}
+function wfs_sitemap_excluded() {
+	return array(
+		'page' => array( 'training-companion', 'test-form', 'pay', 'home', 'landing-b2c', 'landing-b2b',
+			'request-a-fence-estimate', 'fence-service-areas', 'get-free-fence-material-quote' ),
+		'post' => array( 'faq' ),
+	);
+}
+add_action( 'template_redirect', function () {
+	if ( is_page( 'test-form' ) && ! current_user_can( 'edit_pages' ) ) {
+		global $wp_query;
+		$wp_query->set_404();
+		status_header( 404 );
+		nocache_headers();
+	}
+}, 2 );
+add_filter( 'wpseo_robots', function ( $robots ) {
+	return is_page( wfs_noindex_pages() ) ? 'noindex, nofollow' : $robots;
+}, 99 );
+add_filter( 'wp_robots', function ( $robots ) {
+	if ( is_page( wfs_noindex_pages() ) ) {
+		$robots['noindex']  = true;
+		$robots['nofollow'] = true;
+		unset( $robots['index'], $robots['follow'] );
+	}
+	return $robots;
+}, 99 );
+add_filter( 'wpseo_exclude_from_sitemap_by_post_ids', function ( $ids ) {
+	foreach ( wfs_sitemap_excluded() as $type => $slugs ) {
+		foreach ( $slugs as $slug ) {
+			$post = get_page_by_path( $slug, OBJECT, $type );
+			if ( $post ) { $ids[] = $post->ID; }
+		}
+	}
+	return array_values( array_unique( array_map( 'intval', $ids ) ) );
+} );
+
+/**
+ * Fase 2, punto 3: robots.txt valido (texto plano, 200) con el sitemap.
+ * No bloquea paginas publicas ni recursos: Google tiene que poder leer los
+ * canonical, las redirecciones y los noindex.
+ */
+add_filter( 'robots_txt', function ( $output, $public ) {
+	if ( ! $public ) { return $output; }
+	$sitemap = home_url( '/sitemap_index.xml' );
+	$lines   = array(
+		'User-agent: *',
+		'Disallow: /wp-admin/',
+		'Allow: /wp-admin/admin-ajax.php',
+		'',
+		'Sitemap: ' . $sitemap,
+	);
+	return implode( "\n", $lines ) . "\n";
+}, 99, 2 );
+
+/**
+ * WordPress pone la clase "tag" en el <body> de los archivos de etiqueta, y
+ * styles.css tiene un componente .tag{display:inline-flex}: el <body> se volvia
+ * una fila y el contenido quedaba lado a lado. Se quita solo esa clase; las
+ * clases "tag-<slug>" y "tag-<id>" se conservan.
+ */
+function wfs_remove_tag_body_class( $classes ) {
+	return array_values( array_diff( $classes, array( 'tag' ) ) );
+}
+add_filter( 'body_class', 'wfs_remove_tag_body_class' );
 
 /**
  * Chat de tawk.to: sin burbuja flotante.
@@ -552,6 +775,71 @@ function wfs_strip_unused_plugin_assets() {
 	}
 }
 add_action( 'wp_enqueue_scripts', 'wfs_strip_unused_plugin_assets', 100 );
+
+/**
+ * CallRail: numeros dinamicos por fuente (4.47.4, nov 2026).
+ *
+ * Se activa guardando la direccion del script de CallRail (el swap.js de la
+ * cuenta, Settings -> Integrations -> Website) en Ajustes -> Generales, o con
+ *   wp option update wfs_callrail_swap_src "https://cdn.callrail.com/companies/.../swap.js"
+ * y se apaga borrando la opcion. Solo se aceptan scripts de cdn.callrail.com.
+ *
+ * Las paginas las dibuja React despues de cargar, y CallRail solo cambia los
+ * numeros que encuentra cuando corre. Por eso, cuando aparecen telefonos
+ * nuevos en la pagina, se le pide que vuelva a pasar (CallTrk.swap()).
+ *
+ * Mientras siga activo el rastreo de llamadas de Marketing 360 (m360.js) o el
+ * de Google Ads (gstatic.com/wcm/loader.js), van a pisarse con CallRail: hay
+ * que apagarlos el mismo dia que se active.
+ */
+function wfs_callrail_src() {
+	$src = trim( (string) get_option( 'wfs_callrail_swap_src', '' ) );
+	return preg_match( '#^https://cdn\.callrail\.com/[A-Za-z0-9/_.-]+\.js$#', $src ) ? $src : '';
+}
+
+function wfs_callrail_script() {
+	$src = wfs_callrail_src();
+	if ( ! $src ) { return; }
+	echo '<script async src="' . esc_url( $src ) . '"></script>' . "\n";
+	?>
+<script>
+(function(){
+  var timer=null, last='';
+  function telList(){ var a=document.querySelectorAll('a[href^="tel:"]'), s=''; for(var i=0;i<a.length;i++){ s+=a[i].getAttribute('href')+'|'; } return s; }
+  function reswap(){
+    timer=null;
+    if(!window.CallTrk || typeof window.CallTrk.swap!=='function'){ return; }
+    var now=telList(); if(now===last){ return; }
+    try{ window.CallTrk.swap(); }catch(e){}
+    last=telList();
+  }
+  function schedule(){ if(!timer){ timer=setTimeout(reswap,400); } }
+  function start(){
+    schedule();
+    if(window.MutationObserver){ new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true}); }
+  }
+  if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',start); } else { start(); }
+  window.addEventListener('load',schedule);
+})();
+</script>
+	<?php
+}
+add_action( 'wp_head', 'wfs_callrail_script', 2 );
+
+/** Campo en Ajustes -> Generales para activar o apagar CallRail sin tocar codigo. */
+add_action( 'admin_init', function () {
+	register_setting( 'general', 'wfs_callrail_swap_src', array(
+		'type'              => 'string',
+		'sanitize_callback' => function ( $v ) {
+			$v = trim( (string) $v );
+			return ( '' === $v || preg_match( '#^https://cdn\.callrail\.com/[A-Za-z0-9/_.-]+\.js$#', $v ) ) ? $v : '';
+		},
+	) );
+	add_settings_field( 'wfs_callrail_swap_src', 'CallRail script URL', function () {
+		echo '<input type="url" name="wfs_callrail_swap_src" class="regular-text code" value="' . esc_attr( get_option( 'wfs_callrail_swap_src', '' ) ) . '" placeholder="https://cdn.callrail.com/companies/.../swap.js" />';
+		echo '<p class="description">Leave empty to turn CallRail number swapping off. Only cdn.callrail.com scripts are accepted.</p>';
+	}, 'general' );
+} );
 
 /**
  * Candado de telefonos: APAGADO por defecto desde la 4.7.0.

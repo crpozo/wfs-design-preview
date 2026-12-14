@@ -33,6 +33,7 @@
       "products.js",
       "sections.js",
       "extras.js",
+      "flow-data.js",
       "page-material.js"
     ]
   },
@@ -72,6 +73,7 @@
       "products.js",
       "sections.js",
       "extras.js",
+      "flow-data.js",
       "page-material.js"
     ]
   },
@@ -250,6 +252,7 @@
       "products.js",
       "sections.js",
       "extras.js",
+      "flow-data.js",
       "page-material.js"
     ]
   },
@@ -344,6 +347,7 @@
       "products.js",
       "sections.js",
       "extras.js",
+      "flow-data.js",
       "page-material.js"
     ]
   },

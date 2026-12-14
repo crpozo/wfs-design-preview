@@ -166,7 +166,7 @@ const ContactForm = () => {
     busy.current = true;
     setSending(true); setError('');
     try {
-      await submitLead(e.target, { form: 'contact', subject: 'Website Contact Message' });
+      await submitLead(e.target, { form: 'contact', formName: 'Contact Form', subject: 'Website Contact Message' });
       setSubmitted(true);
     } catch (err) {
       setError((err && err.message) || t(
