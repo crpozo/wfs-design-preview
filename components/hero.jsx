@@ -73,17 +73,26 @@ const Hero = () => {
   const [mode, setMode] = useMode();
   const videoRef = React.useRef(null);
 
-  // Ensure the background video autoplays even when it's served from cache
-  // (in that case `canplay` can fire before React attaches a handler, so we
-  // also call play() directly on mount and keep the loop alive on any pause).
+  // El video de fondo pesa 3 MB y no aporta nada al primer pantallazo: el
+  // poster es su primer fotograma. Pedirlo al abrir le quitaba ancho de banda
+  // al contenido (LCP de 10 s en movil, PageSpeed dic 2026). Ahora se pide en
+  // la primera interaccion o unos segundos despues de terminar la carga, y a
+  // partir de ahi se mantiene reproduciendo. Con "ahorro de datos" activo en
+  // el navegador se queda el poster.
   React.useEffect(() => {
     const v = videoRef.current;
     if (!v) return;
+    const conn = navigator.connection || {};
+    if (conn.saveData) return;
     const tryPlay = () => { const p = v.play(); if (p) p.catch(() => {}); };
-    tryPlay();
-    v.addEventListener('loadeddata', tryPlay);
-    v.addEventListener('pause', tryPlay);
+    const cancel = wfsWhenSettled(() => {
+      if (!v.src) { v.src = v.dataset.src; }
+      v.addEventListener('loadeddata', tryPlay);
+      v.addEventListener('pause', tryPlay);
+      tryPlay();
+    });
     return () => {
+      cancel();
       v.removeEventListener('loadeddata', tryPlay);
       v.removeEventListener('pause', tryPlay);
     };
@@ -96,9 +105,9 @@ const Hero = () => {
           video's own first frame, so playback starts with no visible swap. */}
       <video
         ref={videoRef}
-        src="assets/second-video.mp4?v=279"
+        data-src="assets/second-video.mp4?v=279"
         poster="assets/second-video-poster.jpg?v=245"
-        autoPlay muted loop playsInline preload="auto"
+        muted loop playsInline preload="none"
         aria-hidden="true"
         style={{
           position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center', zIndex: 0, }}

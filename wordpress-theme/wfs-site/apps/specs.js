@@ -1,4 +1,4 @@
-(function(){ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(SpecsPage,null));
+(function(){window.wfsMount(React.createElement(SpecsPage,null));
 
 
 })();

@@ -89,7 +89,7 @@ const ProductSelector = ({ items, ctaLabel = 'Learn More' }) => {
               <span style={{ flex: 1 }}>{it.name}</span>
               {it.isNew && (
                 <span style={{
-                  background: 'var(--tangerine)', color: 'var(--ink)', fontSize: 13, fontWeight: 700, letterSpacing: '0.18em', padding: '4px 7px', }}>NEW</span>
+                  background: 'var(--tangerine)', color: 'var(--on-tangerine)', fontSize: 13, fontWeight: 700, letterSpacing: '0.18em', padding: '4px 7px', }}>NEW</span>
               )}
             </button>
           );
@@ -153,7 +153,7 @@ const FenceCard = ({ item, index, featured }) => {
           position: 'absolute', top: 14, left: 14, fontSize: 13.5, fontWeight: 600, letterSpacing: '0.18em', color: 'var(--ink)', background: 'var(--white)', padding: '5px 9px', }}>{num}</div>
         {item.isNew && (
           <div className="mono" style={{
-            position: 'absolute', top: 14, right: 14, fontSize: 13.5, fontWeight: 700, letterSpacing: '0.18em', color: 'var(--ink)', background: 'var(--tangerine)', padding: '5px 9px', }}>NEW</div>
+            position: 'absolute', top: 14, right: 14, fontSize: 13.5, fontWeight: 700, letterSpacing: '0.18em', color: 'var(--on-tangerine)', background: 'var(--tangerine)', padding: '5px 9px', }}>NEW</div>
         )}
       </div>
 
@@ -210,7 +210,7 @@ const FenceStyleCard = ({ item, index }) => {
       {/* New badge, top-right */}
       {item.isNew && (
         <span className="mono" style={{
-          position: 'absolute', top: 12, right: 12, fontSize: 13, fontWeight: 700, letterSpacing: '0.22em', color: 'var(--ink)', background: 'var(--tangerine)', padding: '5px 8px', }}>{t('NEW', 'NUEVO')}</span>
+          position: 'absolute', top: 12, right: 12, fontSize: 13, fontWeight: 700, letterSpacing: '0.22em', color: 'var(--on-tangerine)', background: 'var(--tangerine)', padding: '5px 8px', }}>{t('NEW', 'NUEVO')}</span>
       )}
 
       {/* Caption, name + tag */}
@@ -455,7 +455,7 @@ const SlatArena = ({ id, chapter, label, items, topLink, ctaLabel }) => {
               {/* New chip */}
               {c.isNew && (
                 <span className="mono" style={{
-                  position: 'absolute', top: 22, right: 22, background: 'var(--tangerine)', color: 'var(--white)', padding: '4px 8px', fontSize: 13.5, fontWeight: 700, letterSpacing: '0.22em', textTransform: 'uppercase', lineHeight: 1, }}>{t('New', 'Nuevo')}</span>
+                  position: 'absolute', top: 22, right: 22, background: 'var(--tangerine)', color: 'var(--on-tangerine)', padding: '4px 8px', fontSize: 13.5, fontWeight: 700, letterSpacing: '0.22em', textTransform: 'uppercase', lineHeight: 1, }}>{t('New', 'Nuevo')}</span>
               )}
               {/* Collapsed, vertical label */}
               <span className="mono wfs-slat__vlabel" style={{
@@ -538,7 +538,7 @@ const SystemCarousel = ({ id, chapter, label, items, topLink, ctaLabel }) => {
                 position: 'absolute', top: 16, left: 16, background: 'var(--ink)', color: 'var(--white)', padding: '5px 9px', fontSize: 14.5, fontWeight: 700, lineHeight: 1, }}>0{i + 1}</span>
               {c.isNew && (
                 <span className="mono" style={{
-                  position: 'absolute', top: 16, right: 16, background: 'var(--tangerine)', color: 'var(--white)', padding: '4px 8px', fontSize: 13.5, fontWeight: 700, letterSpacing: '0.18em', textTransform: 'uppercase', lineHeight: 1, }}>{t('New', 'Nuevo')}</span>
+                  position: 'absolute', top: 16, right: 16, background: 'var(--tangerine)', color: 'var(--on-tangerine)', padding: '4px 8px', fontSize: 13.5, fontWeight: 700, letterSpacing: '0.18em', textTransform: 'uppercase', lineHeight: 1, }}>{t('New', 'Nuevo')}</span>
               )}
             </div>
             <div style={{ padding: '22px 2px 4px' }}>
@@ -604,12 +604,12 @@ const SystemTabs = ({ id, chapter, label, items, topLink, ctaLabel }) => {
               style={{
                 display: 'flex', alignItems: 'center', gap: 12, padding: 'clamp(13px, 2vh, 19px) clamp(14px, 1.6vw, 26px)', background: on ? 'rgba(255,255,255,0.05)' : 'transparent', border: 'none', borderRight: i < items.length - 1 ? '1px solid rgba(255,255,255,0.14)' : 'none', borderBottom: on ? '2px solid var(--tangerine)' : '2px solid transparent', cursor: 'pointer', textAlign: 'left', minWidth: 0, transition: 'background 0.2s ease', }}>
               <span className="mono" style={{
-                fontSize: 14.5, fontWeight: 700, flexShrink: 0, color: on ? 'var(--tangerine)' : 'rgba(219,233,238,0.5)', }}>0{i + 1}</span>
+                fontSize: 14.5, fontWeight: 700, flexShrink: 0, color: on ? 'var(--tangerine)' : 'rgba(219,233,238,0.72)', }}>0{i + 1}</span>
               <span className="mono" style={{
-                fontSize: 'clamp(10.5px, 0.9vw, 13px)', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: on ? 'var(--white)' : 'rgba(219,233,238,0.55)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', }}>{t(it.name)}</span>
+                fontSize: 'clamp(10.5px, 0.9vw, 13px)', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: on ? 'var(--white)' : 'rgba(219,233,238,0.72)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', }}>{t(it.name)}</span>
               {it.isNew && (
                 <span className="mono" style={{
-                  marginLeft: 'auto', flexShrink: 0, background: 'var(--tangerine)', color: 'var(--white)', padding: '3px 6px', fontSize: 11.5, fontWeight: 700, letterSpacing: '0.14em', }}>{t('New', 'Nuevo')}</span>
+                  marginLeft: 'auto', flexShrink: 0, background: 'var(--tangerine)', color: 'var(--on-tangerine)', padding: '3px 6px', fontSize: 11.5, fontWeight: 700, letterSpacing: '0.14em', }}>{t('New', 'Nuevo')}</span>
               )}
             </button>
           );

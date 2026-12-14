@@ -9,7 +9,7 @@ const SiteHeader = ({ active }) => {
   const [mobileExpanded, setMobileExpanded] = React.useState(null);
   const [modeToast, setModeToast] = React.useState(null);
   const firstModeRender = React.useRef(true);
-  const [isPhone, setIsPhone] = React.useState(() => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(max-width: 600px)').matches);
+  const [isPhone, setIsPhone] = React.useState(false);
   React.useEffect(() => {
     if (!window.matchMedia) return;
     const mq = window.matchMedia('(max-width: 600px)');
@@ -108,7 +108,7 @@ const SiteHeader = ({ active }) => {
                 const isActive = curLang === l;
                 return (
                   <button key={l} onClick={() => setCurLang(l)} style={{
-                    display: 'inline-flex', alignItems: 'center', gap: 6, padding: 0, background: 'transparent', fontFamily: 'inherit', fontSize: 14, fontWeight: 700, letterSpacing: '0.18em', textTransform: 'uppercase', color: isActive ? 'var(--white)' : 'rgba(219,233,238,0.55)', cursor: 'pointer', }}>
+                    display: 'inline-flex', alignItems: 'center', gap: 6, padding: 0, background: 'transparent', fontFamily: 'inherit', fontSize: 14, fontWeight: 700, letterSpacing: '0.18em', textTransform: 'uppercase', color: isActive ? 'var(--white)' : 'rgba(219,233,238,0.72)', cursor: 'pointer', }}>
                     <span aria-hidden style={{
                       fontSize: 15.5, lineHeight: 1, filter: isActive ? 'none' : 'grayscale(0.55)', opacity: isActive ? 1 : 0.75, }}>{l === 'EN' ? '🇺🇸' : '🇲🇽'}</span>
                     {l}

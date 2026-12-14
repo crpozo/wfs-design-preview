@@ -5,6 +5,8 @@
   function mount(id, el) {
     var node = document.getElementById(id);
     if (!node || !window.React || !window.ReactDOM || !el) { return; }
+    /* wfsMount hidrata el HTML que PHP ya imprimio; sin el, se dibuja de cero. */
+    if (typeof window.wfsMount === 'function') { window.wfsMount(el, id); return; }
     ReactDOM.createRoot(node).render(el);
   }
   function go() {

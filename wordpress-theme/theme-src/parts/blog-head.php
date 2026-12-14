@@ -13,10 +13,13 @@ $wfs_assets_origin = wp_parse_url( WFS_ASSETS, PHP_URL_SCHEME ) . '://' . wp_par
 <meta charset="<?php bloginfo( 'charset' ); ?>" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="icon" type="image/svg+xml" href="<?php echo esc_url( WFS_ASSETS . '/favicon.svg' ); ?>" />
-<link rel="preconnect" href="<?php echo esc_url( $wfs_assets_origin ); ?>" crossorigin />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap" />
+<?php /* Sin crossorigin: de ese origen salen imagenes y video, que se piden sin
+         CORS; con el atributo el navegador abria una conexion que no usaba. */ ?>
+<link rel="preconnect" href="<?php echo esc_url( $wfs_assets_origin ); ?>" />
+<?php /* Montserrat va dentro del tema (fonts/, licencia OFL) y la declara
+         styles.css. Antes eran una hoja de Google que bloqueaba el pintado y
+         una conexion mas a otro servidor. */ ?>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="<?php echo esc_url( get_theme_file_uri( 'fonts/Montserrat-latin.woff2' ) ); ?>" />
 <?php /* Alfa Slab One: es la del titular del hero, que es el LCP. Precargarla evita
          que se pinte primero la de respaldo. Misma URL que pide styles.css. */ ?>
 <link rel="preload" as="font" type="font/woff2" crossorigin href="<?php echo esc_url( get_theme_file_uri( 'fonts/AlfaSlabOne-Regular.woff2' ) ); ?>" />
@@ -24,4 +27,6 @@ $wfs_assets_origin = wp_parse_url( WFS_ASSETS, PHP_URL_SCHEME ) . '://' . wp_par
 <?php wp_head(); ?>
 </head>
 <body <?php body_class(); ?>>
-<div id="wfs-header"></div>
+<?php $wfs_html = wfs_prerendered( '_header' ); ?>
+<div id="wfs-header"<?php echo '' !== $wfs_html ? ' data-wfs-pre="1"' : ''; ?>><?php echo $wfs_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML del build. ?></div>
+<main id="main">

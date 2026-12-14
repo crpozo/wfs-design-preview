@@ -384,6 +384,7 @@ const MaterialPage = ({ slug }) => {
   return (
     <>
       <SiteHeader active="Fences" />
+      <main id="main">
       <MaterialHero data={data}/>
       <MaterialQuickFacts data={data}/>
       <MaterialProfiles data={data}/>
@@ -394,6 +395,7 @@ const MaterialPage = ({ slug }) => {
       <MaterialOtherMaterials currentSlug={slug === 'chainlink' ? 'chain-link' : slug}/>
       <MaterialCTA data={data}/>
       <FinalCTA />
+      </main>
       <Footer />
     </>
   );

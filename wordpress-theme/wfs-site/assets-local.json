@@ -1,8 +1,24 @@
 [
+  "ALUM.webp",
+  "CANTILEVER.webp",
+  "CHAINLINK.webp",
+  "DOUBLE_GATE.webp",
+  "ECFENCE.webp",
+  "MET.webp",
+  "PVC.webp",
+  "ROLLING_GATE.webp",
+  "SINGLE_SWING_GATE.webp",
+  "SLIDING_GATE.webp",
   "covers/cover-aluminum-fence.jpg",
   "covers/cover-chain-link-fence.jpg",
   "covers/cover-metal-fence.jpg",
   "covers/cover-vinyl-fence.jpg",
+  "ec-fence.jpg",
+  "gate-cantilever.webp",
+  "gate-rolling.jpg",
+  "hero-warehouse.webp",
+  "projects/pvc-closed-top-white.jpg",
+  "second-video-poster.jpg",
   "specs/alum-4ft-com-2rail-smooth-bottom-3in-panel.pdf",
   "specs/alum-4ft-com-2rail-smooth-bottom-3in-post.pdf",
   "specs/alum-4ft-res-2rail-smooth-bottom-3in-panel.pdf",
@@ -56,5 +72,6 @@
   "specs/hardware-latch-white-gate-extension.pdf",
   "specs/hardware-latch-zip.pdf",
   "specs/hardware-male-wall-hanger.pdf",
-  "wfs-catalog.pdf"
+  "wfs-catalog.pdf",
+  "wfs-shop.webp"
 ]

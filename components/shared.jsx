@@ -157,6 +157,25 @@ const useMode = () => {
 
 window.useMode = useMode;
 
+/* Tareas que no deben competir con la carga de la pagina (los videos de fondo):
+   se ejecutan en la primera interaccion del visitante o, si no interactua,
+   `wait` ms despues del evento load. Devuelve una funcion para cancelar. */
+const wfsWhenSettled = (cb, wait) => {
+  let done = false, timer = null;
+  const evs = ['pointerdown', 'keydown', 'touchstart', 'wheel', 'mousemove'];
+  const cancel = () => {
+    evs.forEach((e) => window.removeEventListener(e, run));
+    window.removeEventListener('load', arm);
+    if (timer) clearTimeout(timer);
+  };
+  const run = () => { if (done) return; done = true; cancel(); cb(); };
+  const arm = () => { timer = setTimeout(run, wait == null ? 5000 : wait); };
+  evs.forEach((e) => window.addEventListener(e, run, { passive: true }));
+  if (document.readyState === 'complete') arm(); else window.addEventListener('load', arm);
+  return () => { done = true; cancel(); };
+};
+window.wfsWhenSettled = wfsWhenSettled;
+
 /* ───── Global Language (EN / ES) ───── */
 const __WFS_LANG_KEY = 'wfs:lang';
 const __WFS_LANG_EVENT = 'wfs:lang-change';

@@ -8,7 +8,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-define( 'WFS_VERSION', '4.48.0' );
+define( 'WFS_VERSION', '4.49.0' );
 
 /** Base de las imagenes y videos. Se puede sobreescribir en wp-config.php. */
 if ( ! defined( 'WFS_ASSETS' ) ) {
@@ -19,6 +19,7 @@ require_once get_theme_file_path( 'inc/leads.php' );
 require_once get_theme_file_path( 'inc/redirects.php' );
 require_once get_theme_file_path( 'inc/seo.php' );
 require_once get_theme_file_path( 'inc/blog.php' );
+require_once get_theme_file_path( 'inc/performance.php' );
 
 /** Mapa de paginas del sitio: slug => title, archivo original, componentes. */
 function wfs_pages() {
@@ -32,10 +33,12 @@ function wfs_pages() {
 
 /** Assets que viajan dentro del tema, para servirlos desde este dominio. */
 function wfs_local_assets() {
+	static $map = null;
+	if ( null !== $map ) { return $map; }
+	$map  = array();
 	$json = get_theme_file_path( 'assets-local.json' );
 	$list = file_exists( $json ) ? json_decode( file_get_contents( $json ), true ) : array();
-	if ( ! is_array( $list ) ) { return array(); }
-	$map = array();
+	if ( ! is_array( $list ) ) { return $map; }
 	foreach ( $list as $rel ) {
 		$map[ $rel ] = get_theme_file_uri( 'assets/' . $rel );
 	}
@@ -106,6 +109,8 @@ add_action( 'admin_init', 'wfs_install_pages' );
 
 /** Enlaces "products.html" -> la URL real de esa pagina en WordPress. */
 function wfs_link_map() {
+	static $cached = null;
+	if ( null !== $cached ) { return $cached; }
 	$map = array();
 	foreach ( wfs_pages() as $slug => $page ) {
 		$map[ $page['file'] ] = 'homepage' === $slug ? home_url( '/' ) : get_permalink( get_page_by_path( $slug ) );
@@ -114,7 +119,8 @@ function wfs_link_map() {
 	$map['index.html']    = home_url( '/' );
 	/* Filtrable para que modulos como el blog anadan sus propias URLs sin
 	   tener que tocar esta funcion. */
-	return apply_filters( 'wfs_link_map', $map );
+	$cached = apply_filters( 'wfs_link_map', $map );
+	return $cached;
 }
 
 /** True si el build precompilo el JSX y por tanto no hace falta Babel. */
@@ -135,6 +141,8 @@ function wfs_print_app( $slug ) {
 	$pre = wfs_is_precompiled();
 
 	echo "\n";
+	/* wfsMount(): las apps ya no crean la raiz ellas mismas (inc/performance.php). */
+	wfs_boot_script();
 	if ( $pre ) {
 		/* React va DENTRO del tema: sin unpkg no hay tercer origen en la ruta
 		   critica, y con defer nada bloquea el parseo del HTML. El orden entre
@@ -646,8 +654,13 @@ function wfs_tawk_hidden_until_asked() {
     setMode(false);
   }
 
-  /* Tawk se carga en la primera interaccion real, y nace oculto. */
-  var events = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+  /* Tawk se carga en la primera interaccion real, y nace oculto.
+     Sin 'scroll': escuchado en captura tambien recibe el desplazamiento que
+     hace solo el carrusel de productos, asi que tawk (8 archivos) acababa
+     cargandose en CADA visita nada mas abrir, y de ahi venia el error de
+     consola que marcaba PageSpeed. La rueda, el toque y el teclado cubren a
+     quien de verdad se desplaza. */
+  var events = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'mousemove'];
   function warm() {
     events.forEach(function (e) { window.removeEventListener(e, warm, true); });
     if (!window.__wfsChatOpen) { loadTawk(null); }
@@ -757,6 +770,11 @@ function wfs_strip_unused_plugin_assets() {
 	if ( defined( 'WFS_KEEP_PLUGIN_ASSETS' ) && WFS_KEEP_PLUGIN_ASSETS ) { return; }
 
 	$needles = wfs_unused_plugin_assets();
+	/* En las paginas React del tema sobra ademas todo lo que pinta contenido de
+	   WordPress o de Elementor (ver wfs_app_page_dead_assets()). */
+	if ( function_exists( 'wfs_is_app_page' ) && wfs_is_app_page() && ! is_user_logged_in() ) {
+		$needles = array_merge( $needles, wfs_app_page_dead_assets() );
+	}
 	$sets    = array( 'script' => wp_scripts(), 'style' => wp_styles() );
 
 	foreach ( $sets as $kind => $reg ) {
@@ -775,6 +793,12 @@ function wfs_strip_unused_plugin_assets() {
 	}
 }
 add_action( 'wp_enqueue_scripts', 'wfs_strip_unused_plugin_assets', 100 );
+/* Algunos plugins encolan tarde (Elementor anade sus Google Fonts ya dentro de
+   wp_head, y hay estilos que llegan en el pie), asi que se repasa justo antes
+   de cada impresion. */
+add_action( 'wp_print_styles', 'wfs_strip_unused_plugin_assets', 100 );
+add_action( 'wp_print_scripts', 'wfs_strip_unused_plugin_assets', 100 );
+add_action( 'wp_footer', 'wfs_strip_unused_plugin_assets', 19 );
 
 /**
  * CallRail: numeros dinamicos por fuente (4.47.4, nov 2026).
@@ -800,9 +824,23 @@ function wfs_callrail_src() {
 function wfs_callrail_script() {
 	$src = wfs_callrail_src();
 	if ( ! $src ) { return; }
-	echo '<script async src="' . esc_url( $src ) . '"></script>' . "\n";
+	/* swap.js ya no va como <script async> en el <head>. Con el HTML servido de
+	   antemano los telefonos existen desde el primer byte, y si CallRail los
+	   cambiara mientras React hidrata, React veria un texto distinto al suyo y
+	   redibujaria la pagina entera. Se carga en cuanto React avisa que termino
+	   ("wfs:mounted"); si ese aviso no llegara, 1,5 s despues del evento load. */
 	?>
 <script>
+(function(){
+  var SRC=<?php echo wp_json_encode( $src ); ?>, loaded=false;
+  function load(){
+    if(loaded){ return; } loaded=true;
+    var s=document.createElement('script'); s.async=true; s.src=SRC;
+    document.head.appendChild(s);
+  }
+  if(window.__wfsMounted){ load(); } else { document.addEventListener('wfs:mounted', load); }
+  window.addEventListener('load', function(){ setTimeout(load, 1500); });
+})();
 (function(){
   var timer=null, last='';
   function telList(){ var a=document.querySelectorAll('a[href^="tel:"]'), s=''; for(var i=0;i<a.length;i++){ s+=a[i].getAttribute('href')+'|'; } return s; }

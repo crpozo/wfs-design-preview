@@ -1,4 +1,4 @@
-(function(){ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(GatePage,{slug:"sliding"}));
+(function(){window.wfsMount(React.createElement(GatePage,{slug:"sliding"}));
 
 
 })();

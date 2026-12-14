@@ -111,6 +111,7 @@ RE_TITLE = re.compile(r"<title>(.*?)</title>", re.S)
 # orden del documento, que importa (los datos antes del componente que los usa).
 RE_COMP  = re.compile(r'<script(?: type="text/babel")? src="components/([^"?]+)')
 RE_APP   = re.compile(r'<script type="text/babel">(.*?)</script>', re.S)
+RE_MOUNT = re.compile(r"ReactDOM\.createRoot\(\s*document\.getElementById\(\s*['\"]root['\"]\s*\)\s*\)\.render\(")
 
 pages = {}
 for f in sorted(SRC.glob("*.html")):
@@ -124,7 +125,13 @@ for f in sorted(SRC.glob("*.html")):
     app   = RE_APP.search(raw)
     if not app:
         print(f"  ! sin App inline: {f.name}");  continue
-    (OUT / "apps" / f"{slug}.js").write_text(app.group(1).strip() + "\n")
+    # En el tema la app no crea la raiz ella misma: se la entrega a wfsMount(),
+    # que hidrata el HTML prerenderizado si lo hay (ver tools/prerender.js y
+    # wfs_boot_script() en functions.php). El preview sigue con createRoot.
+    code, hechos = RE_MOUNT.subn("window.wfsMount(", app.group(1).strip())
+    if hechos != 1:
+        print(f"  ! {f.name}: no encontre el createRoot de #root, la pagina ira sin prerender")
+    (OUT / "apps" / f"{slug}.js").write_text(code + "\n")
     pages[slug] = {"title": title, "file": f.name, "components": comps}
 
 (OUT / "apps" / "manifest.json").write_text(json.dumps(pages, indent=2))
@@ -174,6 +181,39 @@ try:
     (OUT / "apps" / "manifest.json").write_text(json.dumps(pages, indent=2))
     (OUT / "precompiled").write_text("1")
     print("  JSX precompilado: se elimina Babel del navegador")
+    # ------------------------------------------------- prerender
+    # Con el JSX ya compilado, se genera el HTML de cada pagina para que
+    # index.php lo sirva dentro de #root. Si node no esta o algo falla, el
+    # tema sigue funcionando como antes (root vacio, dibujado en el navegador).
+    try:
+        subprocess.run(["node", str(SRC / "wordpress-theme" / "tools" / "prerender.js"), str(OUT)], check=True)
+        pages = json.loads((OUT / "apps" / "manifest.json").read_text())
+    except (subprocess.CalledProcessError, FileNotFoundError) as err:
+        print(f"  ! sin prerender ({err}), las paginas se dibujaran en el navegador")
+    # ------------------------------------------------- imagen principal en el tema
+    # La imagen del primer pantallazo de cada pagina (el LCP) viaja dentro del
+    # tema: asi sale del mismo dominio que el HTML, por la conexion que ya
+    # esta abierta, en vez de esperar a conectar con el servidor del preview.
+    # El resto de imagenes sigue saliendo de alli. wfs_local_assets() lee esta
+    # lista y tanto PHP (HTML prerenderizado) como wfs-links.js cambian la URL.
+    copiadas = 0
+    for page in pages.values():
+        hero = page.get("hero", "")
+        if not hero.startswith(ASSET_BASE + "/"):
+            continue
+        rel = hero[len(ASSET_BASE) + 1:].split("?")[0]
+        origen = SRC / "assets" / rel
+        if origen.is_file():
+            destino = OUT / "assets" / rel
+            destino.parent.mkdir(parents=True, exist_ok=True)
+            if not destino.exists():
+                shutil.copy2(origen, destino); copiadas += 1
+    LOCAL = sorted(
+        str(f.relative_to(OUT / "assets")).replace("\\", "/")
+        for f in (OUT / "assets").rglob("*") if f.is_file()
+    )
+    (OUT / "assets-local.json").write_text(json.dumps(LOCAL, indent=2))
+    print(f"  imagenes principales dentro del tema: {copiadas}")
 except (subprocess.CalledProcessError, FileNotFoundError) as err:
     print(f"  ! sin esbuild ({err}), el tema cargara Babel en el navegador")
 print(f"  paginas: {len(pages)}   componentes: {len(list((OUT/'components').glob('*.jsx')))}")

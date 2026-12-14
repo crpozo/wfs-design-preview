@@ -1,4 +1,4 @@
-(function(){ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(MaterialPage,{slug:"vinyl"}));
+(function(){window.wfsMount(React.createElement(MaterialPage,{slug:"vinyl"}));
 
 
 })();

@@ -97,7 +97,7 @@ const MaterialsComparison = () => {
               <div key={i} style={{
                 display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: 'clamp(22px, 2vw, 30px)', minHeight: 'clamp(170px, 15vw, 210px)', }}>
                 <div className="mono" style={{
-                  fontSize: 12.5, letterSpacing: '0.22em', textTransform: 'uppercase', color: 'rgba(219,233,238,0.55)', marginBottom: 12, }}>{t('At a glance', 'De un vistazo')}</div>
+                  fontSize: 12.5, letterSpacing: '0.22em', textTransform: 'uppercase', color: 'rgba(219,233,238,0.72)', marginBottom: 12, }}>{t('At a glance', 'De un vistazo')}</div>
                 <div className="display" style={{ fontSize: 'clamp(22px, 2vw, 28px)', lineHeight: 1.05, color: 'var(--white)' }}>
                   {t('Pick your material', 'Elige tu material')}
                 </div>

@@ -125,7 +125,7 @@ const ProductMarquee = () => {
               <h3 className="display" style={{
                 margin: '14px 0 0', fontSize: 17.5, lineHeight: 1.2, letterSpacing: '-0.01em', color: 'var(--ink)', textAlign: 'center', }}>{t(p.name)}</h3>
               <p className="mono" style={{
-                margin: '5px 0 0', fontSize: 13.5, lineHeight: 1.4, color: 'rgba(38, 49, 102,0.55)', textAlign: 'center', }}>{t(p.spec)}</p>
+                margin: '5px 0 0', fontSize: 13.5, lineHeight: 1.4, color: 'rgba(38, 49, 102,0.72)', textAlign: 'center', }}>{t(p.spec)}</p>
             </div>
           ))}
         </div>
@@ -726,6 +726,7 @@ const ServiceAreas = () => {
 /* prefill: { project_type, details, configuration, drawing_link } para llegar
    con el formulario ya lleno desde el configurador de Get a Quote. */
 const FinalCTA = ({ prefill }) => {
+  const fid = React.useId();
   const t = useT();
   const [submitted, setSubmitted] = React.useState(false);
   const [sending, setSending] = React.useState(false);
@@ -832,23 +833,23 @@ const FinalCTA = ({ prefill }) => {
             ) : (
               <>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18, marginBottom: 18 }}>
-                  <div><label style={formLabelStyle}>{t('Full name', 'Nombre completo')}</label><input type="text" name="name" required style={inputStyle} placeholder="Jane Smith"/></div>
-                  <div><label style={formLabelStyle}>{t('Company (optional)', 'Empresa (opcional)')}</label><input type="text" name="company" style={inputStyle} placeholder="Acme Fence Co."/></div>
+                  <div><label htmlFor={fid + '-name'} style={formLabelStyle}>{t('Full name', 'Nombre completo')}</label><input id={fid + '-name'} type="text" name="name" required style={inputStyle} placeholder="Jane Smith"/></div>
+                  <div><label htmlFor={fid + '-company'} style={formLabelStyle}>{t('Company (optional)', 'Empresa (opcional)')}</label><input id={fid + '-company'} type="text" name="company" style={inputStyle} placeholder="Acme Fence Co."/></div>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18, marginBottom: 18 }}>
-                  <div><label style={formLabelStyle}>{t('Email', 'Correo')}</label><input type="email" name="email" required style={inputStyle} placeholder="jane@email.com"/></div>
-                  <div><label style={formLabelStyle}>{t('Phone', 'Teléfono')}</label><input type="tel" name="phone" required style={inputStyle} placeholder="(239) 555-0142"/></div>
+                  <div><label htmlFor={fid + '-email'} style={formLabelStyle}>{t('Email', 'Correo')}</label><input id={fid + '-email'} type="email" name="email" required style={inputStyle} placeholder="jane@email.com"/></div>
+                  <div><label htmlFor={fid + '-phone'} style={formLabelStyle}>{t('Phone', 'Teléfono')}</label><input id={fid + '-phone'} type="tel" name="phone" required style={inputStyle} placeholder="(239) 555-0142"/></div>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18, marginBottom: 18 }}>
-                  <div><label style={formLabelStyle}>{t('I am a', 'Soy')}</label>
-                    <select name="audience" style={inputStyle}>
+                  <div><label htmlFor={fid + '-audience'} style={formLabelStyle}>{t('I am a', 'Soy')}</label>
+                    <select id={fid + '-audience'} name="audience" style={inputStyle}>
                       <option value="Contractor">{t('Contractor', 'Contratista')}</option>
                       <option value="Homeowner">{t('Homeowner', 'Propietario')}</option>
                       <option value="Commercial / Municipal">{t('Commercial / Municipal', 'Comercial / Municipal')}</option>
                     </select>
                   </div>
-                  <div><label style={formLabelStyle}>{t('Project type', 'Tipo de proyecto')}</label>
-                    <select name="project_type" style={inputStyle} defaultValue={prefill && prefill.project_type}>
+                  <div><label htmlFor={fid + '-project_type'} style={formLabelStyle}>{t('Project type', 'Tipo de proyecto')}</label>
+                    <select id={fid + '-project_type'} name="project_type" style={inputStyle} defaultValue={prefill && prefill.project_type}>
                       <option value="Vinyl / PVC">{t('Vinyl / PVC', 'Vinilo / PVC')}</option>
                       <option value="Aluminum">{t('Aluminum', 'Aluminio')}</option>
                       <option value="Chain Link">{t('Chain Link', 'Malla ciclónica')}</option>
@@ -860,10 +861,10 @@ const FinalCTA = ({ prefill }) => {
                   </div>
                 </div>
                 <div style={{ marginBottom: 18 }}>
-                  <label style={formLabelStyle}>{t('How did you hear about us?', '¿Cómo te enteraste de nosotros?')}</label>
+                  <label htmlFor={fid + '-source'} style={formLabelStyle}>{t('How did you hear about us?', '¿Cómo te enteraste de nosotros?')}</label>
                   {/* El value va en ingles siempre, para que el CRM reciba
                       la misma etiqueta aunque el visitante navegue en espanol. */}
-                  <select name="source" style={inputStyle}>
+                  <select id={fid + '-source'} name="source" style={inputStyle}>
                     <option value="">{t('Select an option', 'Selecciona una opción')}</option>
                     <option value="Google Search">{t('Google Search', 'Búsqueda en Google')}</option>
                     <option value="AI Assistant">{t('AI Assistant (ChatGPT, Claude, Gemini, Grok, etc.)', 'Asistente de IA (ChatGPT, Claude, Gemini, Grok, etc.)')}</option>
@@ -882,8 +883,8 @@ const FinalCTA = ({ prefill }) => {
                 {prefill && prefill.configuration && <input type="hidden" name="configuration" value={prefill.configuration} />}
                 {prefill && prefill.drawing_link && <input type="hidden" name="drawing_link" value={prefill.drawing_link} />}
                 <div style={{ marginBottom: 18 }}>
-                  <label style={formLabelStyle}>{t('Project details', 'Detalles del proyecto')}</label>
-                  <textarea name="details" rows={prefill ? 7 : 4} defaultValue={prefill && prefill.details} style={{ ...inputStyle, resize: 'vertical', minHeight: 100 }} placeholder={t('Approx. linear feet, height, location/zip, timeline, anything else relevant…', 'Aprox. pies lineales, altura, ubicación/código postal, plazo, cualquier otro detalle relevante…')}/>
+                  <label htmlFor={fid + '-details'} style={formLabelStyle}>{t('Project details', 'Detalles del proyecto')}</label>
+                  <textarea id={fid + '-details'} name="details" rows={prefill ? 7 : 4} defaultValue={prefill && prefill.details} style={{ ...inputStyle, resize: 'vertical', minHeight: 100 }} placeholder={t('Approx. linear feet, height, location/zip, timeline, anything else relevant…', 'Aprox. pies lineales, altura, ubicación/código postal, plazo, cualquier otro detalle relevante…')}/>
                 </div>
 
                 {/* Drawing / layout upload, lets people send the sketch with the request */}

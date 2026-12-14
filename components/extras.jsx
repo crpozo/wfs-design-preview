@@ -371,12 +371,16 @@ const AboutIntro = () => {
       window.removeEventListener('resize', check);
       clearInterval(timer);
     };
-    const timer = setInterval(check, 400);
-    window.addEventListener('scroll', check, { passive: true });
-    window.addEventListener('resize', check);
-    check();
+    let timer = null;
+    const cancel = wfsWhenSettled(() => {
+      timer = setInterval(check, 400);
+      window.addEventListener('scroll', check, { passive: true });
+      window.addEventListener('resize', check);
+      check();
+    });
 
     return () => {
+      cancel();
       stop();
       v.removeEventListener('loadeddata', tryPlay);
       v.removeEventListener('pause', tryPlay);

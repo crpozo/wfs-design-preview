@@ -194,12 +194,14 @@ const WarrantyCTA = () => {
 const WarrantyPage = () => (
   <>
     <SiteHeader active="Company" />
+    <main id="main">
     <WarrantyHero />
     <WarrantyHighlights />
     <WarrantyMaterialTable />
     <WarrantyExclusions />
     <WarrantyProcess />
     <WarrantyCTA />
+    </main>
     <Footer />
   </>
 );
@@ -465,10 +467,12 @@ const ClaimsCTA = () => {
 const WarrantyClaimsPage = () => (
   <>
     <SiteHeader active="Company" />
+    <main id="main">
     <ClaimsHero />
     <ClaimsProcess />
     <ClaimsForm />
     <ClaimsCTA />
+    </main>
     <Footer />
   </>
 );
@@ -728,10 +732,12 @@ const SpecsCTA = () => {
 const SpecsPage = () => (
   <>
     <SiteHeader active="Company" />
+    <main id="main">
     <SpecsHero />
     <SpecsLibrary />
     <SpecsStamped />
     <SpecsCTA />
+    </main>
     <Footer />
   </>
 );

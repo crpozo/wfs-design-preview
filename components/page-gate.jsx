@@ -400,6 +400,7 @@ const GatePage = ({ slug }) => {
   return (
     <>
       <SiteHeader active="Gates" />
+      <main id="main">
       <GateHero data={data}/>
       <GateQuickFacts data={data}/>
       <GateTypes data={data}/>
@@ -412,6 +413,7 @@ const GatePage = ({ slug }) => {
       <GateOtherGates currentSlug={slug}/>
       <GateCTA data={data}/>
       <FinalCTA />
+      </main>
       <Footer />
     </>
   );

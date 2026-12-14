@@ -1,6 +1,6 @@
 /* ───── Western Fences Supply ───── */
 /* Fuentes: Alfa Slab One (slab pesada) en titulares · Montserrat en UI y cuerpo.
-   Montserrat se carga con <link> desde el HTML; Alfa va auto-hospedada aqui. */
+   Las dos van auto-hospedadas aqui. */
 
 /* ── Alfa Slab One, auto-hospedada ────────────────────────────────────────
    Licencia OFL (fonts/AlfaSlabOne-OFL.txt). Subconjunto latino en woff2.
@@ -22,6 +22,33 @@
   size-adjust: 88.17%;
 }
 
+/* ── Montserrat, auto-hospedada (tema 4.49.0) ─────────────────────────────
+   Licencia OFL (fonts/Montserrat-OFL.txt). Fuente variable, un solo archivo
+   para todos los pesos (300 a 800). Antes venia de Google Fonts: una hoja de
+   estilos que bloqueaba el pintado mas una conexion a otro servidor. El
+   segundo bloque (latin-ext) solo se descarga si la pagina usa esos signos. */
+@font-face {
+  font-family: 'Montserrat';
+  src: url('fonts/Montserrat-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: 'Montserrat';
+  src: url('fonts/Montserrat-latin-ext.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+/* Si alguna vez el contenido no llegara ya escrito en el HTML, el contenedor
+   reserva la pantalla: el pie legal de WordPress no se pinta arriba para luego
+   saltar (eso era el CLS de 1,0 en escritorio). */
+#root { min-height: 100vh; }
+
 :root {
   /* Primary */
   --laser-blue: #2e59c1;
@@ -34,6 +61,7 @@
   --charcoal: rgba(0, 0, 0, 0.68);
   /* Tertiary */
   --tangerine: #2e59c1;
+  --on-tangerine: #ffffff;  /* texto sobre un relleno de acento: blanco sobre azul, navy sobre celeste */
   /* Celeste: acentos de titulos, rayas del carrusel, toggle del FAQ y mapa.
      El naranja se queda en botones y detalles pequenos. */
   /* Sky Steel es complementario: SOLO sobre navy. Sobre blanco --sky vale
@@ -1305,7 +1333,7 @@ p { font-family: var(--body); }
   .bld__spec dl { display: grid; grid-template-columns: 118px 1fr; gap: 10px 18px; margin: 0; font-size: 15.5px; }
   .bld__spec dt { font-family: var(--mono); font-size: 12.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--charcoal); }
   .bld__spec dd { margin: 0; }
-  .bld__spec dd.is-empty { color: var(--silver); }
+  .bld__spec dd.is-empty { color: rgba(38, 49, 102, 0.72); }
 
   /* Pasos: el activo abierto, los resueltos plegados a una linea. */
   .step { border: 1px solid rgba(38, 49, 102,.14); border-radius: 16px; padding: 22px 24px; margin-bottom: 14px; transition: border-color .18s ease; }
@@ -1725,12 +1753,13 @@ footer, .wfs-utility-bar, .wfs-hero, .wfs-brand-texture, .wfs-texture-picket, .w
 [style*="background: var(--indigo-blue)"], [style*="background-color: var(--indigo-blue)"], [style*="background: rgb(26, 37, 72)"] {
   --tangerine: #a8c5ff;
   --sky: #a8c5ff;
+  --on-tangerine: #263166;
 }
 :is(footer, .wfs-hero, .wfs-brand-texture, .wfs-texture-picket, .wfs-texture-rail, .wfs-texture-wire, .wfs-qopts,
     [style*="background: var(--ink)"], [style*="background-color: var(--ink)"], [style*="background: rgb(38, 49, 102)"])
   :is([style*="background: var(--tangerine)"], .btn-primary) { color: var(--ink) !important; }
 /* Dentro de una tarjeta blanca metida en un bloque oscuro vuelve a ser azul. */
-[style*="background: var(--white)"], [style*="background: rgb(255, 255, 255)"], .wfs-areas-cta__card, .wfs-card { --tangerine: #2e59c1; --sky: #2e59c1; }
+[style*="background: var(--white)"], [style*="background: rgb(255, 255, 255)"], .wfs-areas-cta__card, .wfs-card { --tangerine: #2e59c1; --sky: #2e59c1; --on-tangerine: #ffffff; }
 .btn-primary { color: #ffffff; }
 
 /* ── Hoja de cambios del cliente (2026-09-21) ───────────────────────────
@@ -1747,8 +1776,11 @@ footer, .wfs-utility-bar, .wfs-hero, .wfs-brand-texture, .wfs-texture-picket, .w
 /* Pasos sobre navy (How pickup works, opciones de cotizacion): con vertices. */
 .wfs-sharp { border-radius: 18px !important; box-shadow: none !important; }
 .wfs-qopts__card { border-radius: 18px !important; }
-/* Relleno con el acento sobre fondo claro: letra blanca. */
-[style*="background: var(--tangerine)"] { color: #ffffff !important; }
+/* Relleno con el acento: la letra acompana al valor del token. Blanca cuando
+   el acento es Western Blue (fondos claros) y navy cuando es Sky Steel (dentro
+   de un bloque oscuro). Antes era siempre blanca, y sobre celeste no se leia
+   (insignia "New" de las tarjetas de producto: contraste 1,7). */
+[style*="background: var(--tangerine)"] { color: var(--on-tangerine) !important; }
 /* Pasteles fuera del fondo blanco: mapas y chips en azul. */
 .wfs-areas-county.is-primary { fill: var(--laser-blue); }
 .wfs-areas-county.is-primary.is-hot { fill: var(--ink); }

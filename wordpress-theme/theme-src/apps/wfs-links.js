@@ -31,6 +31,8 @@
     for (var j = 0; j < a.length; j++) { localize(a[j], 'href'); }
     var m = scope.querySelectorAll('img[src], source[src], video[src]');
     for (var k = 0; k < m.length; k++) { localize(m[k], 'src'); }
+    var v = scope.querySelectorAll('video[poster]');
+    for (var p = 0; p < v.length; p++) { localize(v[p], 'poster'); }
   }
   document.addEventListener('click', function (e) {
     var a = e.target && e.target.closest ? e.target.closest('a[href*=".html"]') : null;

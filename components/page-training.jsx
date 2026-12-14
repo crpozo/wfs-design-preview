@@ -31,7 +31,7 @@ const TrainingHeader = () => {
               const isActive = curLang === l;
               return (
                 <button key={l} onClick={() => setCurLang(l)} style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 6, padding: 0, background: 'transparent', cursor: 'pointer', fontFamily: 'inherit', fontSize: 13.5, fontWeight: 700, letterSpacing: '0.18em', textTransform: 'uppercase', color: isActive ? 'var(--ink)' : 'rgba(38, 49, 102,0.35)', }}>
+                  display: 'inline-flex', alignItems: 'center', gap: 6, padding: 0, background: 'transparent', cursor: 'pointer', fontFamily: 'inherit', fontSize: 13.5, fontWeight: 700, letterSpacing: '0.18em', textTransform: 'uppercase', color: isActive ? 'var(--ink)' : 'rgba(38, 49, 102,0.72)', }}>
                   <span aria-hidden style={{
                     fontSize: 15.5, lineHeight: 1, filter: isActive ? 'none' : 'grayscale(0.55)', opacity: isActive ? 1 : 0.75, }}>{l === 'EN' ? '🇺🇸' : '🇲🇽'}</span>
                   {l}

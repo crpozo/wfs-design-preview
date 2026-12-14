@@ -1,4 +1,4 @@
-(function(){ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(WarrantyPage,null));
+(function(){window.wfsMount(React.createElement(WarrantyPage,null));
 
 
 })();

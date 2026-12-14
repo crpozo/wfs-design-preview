@@ -96,6 +96,9 @@ function wfs_blog_shell_scripts() {
 	$v    = WFS_VERSION;
 	$deps = array( 'shared.js', 'site-header.js', 'page-blocks.js', 'sections.js', 'extras.js' );
 
+	/* wfsMount(): hidrata la cabecera y el pie prerenderizados (inc/performance.php).
+	   Si se cambia $deps, hay que cambiar tambien SHELL en tools/prerender.js. */
+	wfs_boot_script();
 	echo '<script defer src="' . esc_url( get_theme_file_uri( 'vendor/react.production.min.js' ) . '?ver=' . $v ) . '"></script>' . "\n";
 	echo '<script defer src="' . esc_url( get_theme_file_uri( 'vendor/react-dom.production.min.js' ) . '?ver=' . $v ) . '"></script>' . "\n";
 	foreach ( $deps as $d ) {

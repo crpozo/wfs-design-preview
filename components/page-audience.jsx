@@ -524,6 +524,7 @@ const HomeownerPaths = () => {
 const HomeownerPage = () => (
   <>
     <SiteHeader />
+    <main id="main">
     <HomeownerHero />
     <HomeownerPaths />
     <HomeownerSteps />
@@ -531,6 +532,7 @@ const HomeownerPage = () => (
     <HomeownerInstallerSplit />
     <HomeownerFAQ />
     <HomeownerClosingCTA />
+    </main>
     <Footer />
   </>
 );
@@ -913,6 +915,7 @@ const ContractorClosingCTA = () => {
 const ContractorPage = () => (
   <>
     <SiteHeader />
+    <main id="main">
     <ContractorHero />
     <ContractorStatsStrip />
     <ContractorBenefits />
@@ -920,6 +923,7 @@ const ContractorPage = () => (
     <ContractorWholesaleKit />
     <ContractorTestimonial />
     <ContractorClosingCTA />
+    </main>
     <Footer />
   </>
 );

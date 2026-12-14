@@ -152,6 +152,7 @@ const QuoteOptions = () => {
 };
 
 const ContactForm = () => {
+  const fid = React.useId();
   const t = useT();
   const [submitted, setSubmitted] = React.useState(false);
   const [sending, setSending] = React.useState(false);
@@ -228,21 +229,21 @@ const ContactForm = () => {
             <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 18 }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
                 <div>
-                  <label style={labelStyle}>{t('Full name', 'Nombre completo')}</label>
-                  <input name="name" required style={inputStyle} placeholder="Jane Smith"/>
+                  <label htmlFor={fid + '-name'} style={labelStyle}>{t('Full name', 'Nombre completo')}</label>
+                  <input id={fid + '-name'} name="name" required style={inputStyle} placeholder="Jane Smith"/>
                 </div>
                 <div>
-                  <label style={labelStyle}>{t('Email', 'Correo')}</label>
-                  <input name="email" required type="email" style={inputStyle} placeholder="jane@email.com"/>
+                  <label htmlFor={fid + '-email'} style={labelStyle}>{t('Email', 'Correo')}</label>
+                  <input id={fid + '-email'} name="email" required type="email" style={inputStyle} placeholder="jane@email.com"/>
                 </div>
               </div>
               <div>
-                <label style={labelStyle}>{t('Phone (optional)', 'Teléfono (opcional)')}</label>
-                <input name="phone" style={inputStyle} placeholder="(239) 555-0142"/>
+                <label htmlFor={fid + '-phone'} style={labelStyle}>{t('Phone (optional)', 'Teléfono (opcional)')}</label>
+                <input id={fid + '-phone'} name="phone" style={inputStyle} placeholder="(239) 555-0142"/>
               </div>
               <div>
-                <label style={labelStyle}>{t('Message', 'Mensaje')}</label>
-                <textarea name="message" required rows={5} style={{ ...inputStyle, resize: 'vertical', minHeight: 120 }}
+                <label htmlFor={fid + '-message'} style={labelStyle}>{t('Message', 'Mensaje')}</label>
+                <textarea id={fid + '-message'} name="message" required rows={5} style={{ ...inputStyle, resize: 'vertical', minHeight: 120 }}
                   placeholder={t('How can we help?', '¿Cómo podemos ayudarte?')}/>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
