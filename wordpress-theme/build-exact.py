@@ -208,12 +208,84 @@ try:
             destino.parent.mkdir(parents=True, exist_ok=True)
             if not destino.exists():
                 shutil.copy2(origen, destino); copiadas += 1
+    # ---------------------------------------------- portada ligera para movil
+    # La foto de portada mide entre 1100 y 1600 px de ancho, que es lo que
+    # necesita un escritorio o un movil de pantalla muy densa. A un movil
+    # corriente le basta la mitad, y bajarse la grande le costaba cerca de un
+    # segundo de LCP en PageSpeed (2,9 s en /aluminum/). Aqui se generan copias
+    # mas estrechas dentro del tema y se anuncian con srcset en el <img> de
+    # portada del HTML prerenderizado y en su preload: el navegador elige.
+    # Solo se toca el HTML servido. React no cambia atributos al hidratar, y
+    # si la pagina se redibuja en el navegador (espanol o modo Contractor)
+    # queda como antes, con la imagen completa.
+    ligeras = 0
+    try:
+        from PIL import Image
+    except ImportError:
+        Image = None
+        print("  ! sin Pillow (pip install pillow): la portada no tendra variantes ligeras")
+    hechas = {}
+    for slug, page in pages.items():
+        page.pop("hero_srcset", None); page.pop("hero_sizes", None)
+        hero = page.get("hero", "")
+        if Image is None or not hero.startswith(ASSET_BASE + "/"):
+            continue
+        rel = hero[len(ASSET_BASE) + 1:].split("?")[0]
+        completa = OUT / "assets" / rel
+        if not completa.is_file() or completa.suffix.lower() not in (".webp", ".jpg", ".jpeg", ".png"):
+            continue
+        if rel not in hechas:
+            variantes = []
+            with Image.open(completa) as im:
+                ancho, alto = im.size
+                # Los anchos salen de lo que pide cada pantalla (ancho CSS x
+                # densidad), porque el navegador elige el primer candidato que
+                # LLEGA a ese numero, no el mas cercano: 750 cubre los moviles
+                # de densidad 2 (360 y 375 px) y el movil con que mide
+                # PageSpeed (412 x 1,75 = 721); 1100 cubre los de densidad
+                # ~2,6 a 3 (360 a 412 px). Con 640 y 960, que fue el primer
+                # intento, esos moviles se saltaban la variante y bajaban la
+                # grande. La de 750 va mas comprimida: encima lleva el velo
+                # oscuro del titular y la diferencia no se ve.
+                for w, calidad in ((750, 64), (1100, 70)):
+                    if w > ancho * 0.8:
+                        continue
+                    vrel = f"{rel.rsplit('.', 1)[0]}-{w}.webp"
+                    destino = OUT / "assets" / vrel
+                    im.convert("RGB").resize((w, round(alto * w / ancho)), Image.LANCZOS).save(
+                        destino, "WEBP", quality=calidad, method=6)
+                    if destino.stat().st_size < completa.stat().st_size * 0.85:
+                        variantes.append((vrel, w)); ligeras += 1
+                    else:
+                        destino.unlink()
+            hechas[rel] = (variantes, ancho)
+        variantes, ancho = hechas[rel]
+        pre = OUT / "prerender" / f"{slug}.html"
+        if not variantes or not pre.is_file():
+            continue
+        srcset = ", ".join([f"{ASSET_BASE}/{v} {w}w" for v, w in variantes] + [f"{hero} {ancho}w"])
+        extra = f' srcset="{html.escape(srcset, quote=True)}" sizes="100vw" fetchpriority="high"'
+        doc, n = re.subn(
+            r'(<img\b[^>]*?\ssrc="' + re.escape(html.escape(hero, quote=True)) + r'")',
+            lambda m: m.group(1) + extra, pre.read_text(), count=1)
+        if n:
+            pre.write_text(doc)
+            page["hero_srcset"] = srcset
+            page["hero_sizes"] = "100vw"
+    # Una variante que ninguna pagina anuncia no viaja en el tema (la portada
+    # de la home es el poster de un video, no un <img>, y no admite srcset).
+    usadas = {c.split(" ")[0] for p in pages.values() for c in p.get("hero_srcset", "").split(", ") if c}
+    for variantes, _ in hechas.values():
+        for vrel, _w in variantes:
+            if f"{ASSET_BASE}/{vrel}" not in usadas:
+                (OUT / "assets" / vrel).unlink(missing_ok=True); ligeras -= 1
+    (OUT / "apps" / "manifest.json").write_text(json.dumps(pages, indent=2))
     LOCAL = sorted(
         str(f.relative_to(OUT / "assets")).replace("\\", "/")
         for f in (OUT / "assets").rglob("*") if f.is_file()
     )
     (OUT / "assets-local.json").write_text(json.dumps(LOCAL, indent=2))
-    print(f"  imagenes principales dentro del tema: {copiadas}")
+    print(f"  imagenes principales dentro del tema: {copiadas}   variantes ligeras: {ligeras}")
 except (subprocess.CalledProcessError, FileNotFoundError) as err:
     print(f"  ! sin esbuild ({err}), el tema cargara Babel en el navegador")
 print(f"  paginas: {len(pages)}   componentes: {len(list((OUT/'components').glob('*.jsx')))}")

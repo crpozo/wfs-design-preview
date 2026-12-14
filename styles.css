@@ -1338,7 +1338,12 @@ p { font-family: var(--body); }
   /* Pasos: el activo abierto, los resueltos plegados a una linea. */
   .step { border: 1px solid rgba(38, 49, 102,.14); border-radius: 16px; padding: 22px 24px; margin-bottom: 14px; transition: border-color .18s ease; }
   .step.is-open { border-color: var(--ink); }
-  .step.is-locked { opacity: .45; }
+  /* Un paso que aun no toca se ve apagado, pero con texto legible. Antes era
+     opacity .45 sobre todo el paso, y el numero y el titulo no llegaban al
+     contraste minimo (PageSpeed lo marcaba en Accesibilidad). */
+  .step.is-locked { border-style: dashed; background: rgba(38, 49, 102, .025); }
+  .step.is-locked .step__n,
+  .step.is-locked .step__t { color: rgba(38, 49, 102, .72); }
   .step__head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; min-width: 0; }
   /* La cabecera de un paso alcanzable es pulsable. */
   .step__head[data-edit] { cursor: pointer; }

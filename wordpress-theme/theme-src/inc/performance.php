@@ -82,7 +82,26 @@ function wfs_prerendered( $name ) {
 function wfs_hero_preload( $slug ) {
 	$pages = wfs_pages();
 	if ( empty( $pages[ $slug ]['hero'] ) ) { return; }
-	echo '<link rel="preload" as="image" fetchpriority="high" href="' . esc_url( wfs_localize_asset( $pages[ $slug ]['hero'] ) ) . '" />' . "\n";
+
+	/* Si el build genero copias mas estrechas de la portada, el <img> del HTML
+	   prerenderizado lleva srcset y el preload tiene que anunciar lo mismo,
+	   candidato por candidato: si no, el movil precarga la grande y luego pide
+	   la pequena. Sin prerender el <img> lo crea React sin srcset, asi que
+	   tampoco se anuncia aqui. */
+	$extra = '';
+	$off   = defined( 'WFS_NO_PRERENDER' ) && WFS_NO_PRERENDER;
+	if ( ! $off && ! empty( $pages[ $slug ]['hero_srcset'] ) && ! empty( $pages[ $slug ]['hero_sizes'] ) ) {
+		$set = array();
+		foreach ( explode( ',', (string) $pages[ $slug ]['hero_srcset'] ) as $cand ) {
+			$bits = preg_split( '/\s+/', trim( $cand ) );
+			if ( 2 !== count( $bits ) || ! preg_match( '/^\d+w$/', $bits[1] ) ) { $set = array(); break; }
+			$set[] = esc_url( wfs_localize_asset( $bits[0] ) ) . ' ' . $bits[1];
+		}
+		if ( $set ) {
+			$extra = ' imagesrcset="' . esc_attr( implode( ', ', $set ) ) . '" imagesizes="' . esc_attr( $pages[ $slug ]['hero_sizes'] ) . '"';
+		}
+	}
+	echo '<link rel="preload" as="image" fetchpriority="high" href="' . esc_url( wfs_localize_asset( $pages[ $slug ]['hero'] ) ) . '"' . $extra . ' />' . "\n";
 }
 
 /**

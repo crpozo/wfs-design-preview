@@ -25,7 +25,9 @@
       "page-about.js"
     ],
     "prerender": true,
-    "hero": "https://crpozo.github.io/wfs-design-preview/assets/wfs-shop.webp"
+    "hero": "https://crpozo.github.io/wfs-design-preview/assets/wfs-shop.webp",
+    "hero_srcset": "https://crpozo.github.io/wfs-design-preview/assets/wfs-shop-750.webp 750w, https://crpozo.github.io/wfs-design-preview/assets/wfs-shop-1100.webp 1100w, https://crpozo.github.io/wfs-design-preview/assets/wfs-shop.webp 1600w",
+    "hero_sizes": "100vw"
   },
   "aluminum": {
     "title": "Aluminum Fence",
@@ -41,7 +43,9 @@
       "page-material.js"
     ],
     "prerender": true,
-    "hero": "https://crpozo.github.io/wfs-design-preview/assets/ALUM.webp"
+    "hero": "https://crpozo.github.io/wfs-design-preview/assets/ALUM.webp",
+    "hero_srcset": "https://crpozo.github.io/wfs-design-preview/assets/ALUM-750.webp 750w, https://crpozo.github.io/wfs-design-preview/assets/ALUM.webp 1122w",
+    "hero_sizes": "100vw"
   },
   "areas-we-serve": {
     "title": "Areas We Serve",
@@ -57,7 +61,9 @@
       "page-areas.js"
     ],
     "prerender": true,
-    "hero": "https://crpozo.github.io/wfs-design-preview/assets/hero-warehouse.webp"
+    "hero": "https://crpozo.github.io/wfs-design-preview/assets/hero-warehouse.webp",
+    "hero_srcset": "https://crpozo.github.io/wfs-design-preview/assets/hero-warehouse-750.webp 750w, https://crpozo.github.io/wfs-design-preview/assets/hero-warehouse-1100.webp 1100w, https://crpozo.github.io/wfs-design-preview/assets/hero-warehouse.webp 1600w",
+    "hero_sizes": "100vw"
   },
   "articles": {
     "title": "Articles & Guides",
@@ -71,7 +77,9 @@
       "page-edu.js"
     ],
     "prerender": true,
-    "hero": "https://crpozo.github.io/wfs-design-preview/assets/ALUM.webp"
+    "hero": "https://crpozo.github.io/wfs-design-preview/assets/ALUM.webp",
+    "hero_srcset": "https://crpozo.github.io/wfs-design-preview/assets/ALUM-750.webp 750w, https://crpozo.github.io/wfs-design-preview/assets/ALUM.webp 1122w",
+    "hero_sizes": "100vw"
   },
   "chain-link": {
     "title": "Chain Link Fence",
@@ -87,7 +95,9 @@
       "page-material.js"
     ],
     "prerender": true,
-    "hero": "https://crpozo.github.io/wfs-design-preview/assets/CHAINLINK.webp?v=204"
+    "hero": "https://crpozo.github.io/wfs-design-preview/assets/CHAINLINK.webp?v=204",
+    "hero_srcset": "https://crpozo.github.io/wfs-design-preview/assets/CHAINLINK-750.webp 750w, https://crpozo.github.io/wfs-design-preview/assets/CHAINLINK-1100.webp 1100w, https://crpozo.github.io/wfs-design-preview/assets/CHAINLINK.webp?v=204 1448w",
+    "hero_sizes": "100vw"
   },
   "contact": {
     "title": "Contact",
@@ -101,7 +111,9 @@
       "page-contact.js"
     ],
     "prerender": true,
-    "hero": "https://crpozo.github.io/wfs-design-preview/assets/hero-warehouse.webp"
+    "hero": "https://crpozo.github.io/wfs-design-preview/assets/hero-warehouse.webp",
+    "hero_srcset": "https://crpozo.github.io/wfs-design-preview/assets/hero-warehouse-750.webp 750w, https://crpozo.github.io/wfs-design-preview/assets/hero-warehouse-1100.webp 1100w, https://crpozo.github.io/wfs-design-preview/assets/hero-warehouse.webp 1600w",
+    "hero_sizes": "100vw"
   },
   "contractors": {
     "title": "For Contractors",
@@ -115,7 +127,9 @@
       "page-audience.js"
     ],
     "prerender": true,
-    "hero": "https://crpozo.github.io/wfs-design-preview/assets/hero-warehouse.webp"
+    "hero": "https://crpozo.github.io/wfs-design-preview/assets/hero-warehouse.webp",
+    "hero_srcset": "https://crpozo.github.io/wfs-design-preview/assets/hero-warehouse-750.webp 750w, https://crpozo.github.io/wfs-design-preview/assets/hero-warehouse-1100.webp 1100w, https://crpozo.github.io/wfs-design-preview/assets/hero-warehouse.webp 1600w",
+    "hero_sizes": "100vw"
   },
   "ecfence": {
     "title": "EC Fence",
@@ -130,7 +144,9 @@
       "page-material.js"
     ],
     "prerender": true,
-    "hero": "https://crpozo.github.io/wfs-design-preview/assets/ec-fence.jpg"
+    "hero": "https://crpozo.github.io/wfs-design-preview/assets/ec-fence.jpg",
+    "hero_srcset": "https://crpozo.github.io/wfs-design-preview/assets/ec-fence-750.webp 750w, https://crpozo.github.io/wfs-design-preview/assets/ec-fence-1100.webp 1100w, https://crpozo.github.io/wfs-design-preview/assets/ec-fence.jpg 1600w",
+    "hero_sizes": "100vw"
   },
   "estimate": {
     "title": "Get a Quote",
@@ -159,7 +175,9 @@
       "page-edu.js"
     ],
     "prerender": true,
-    "hero": "https://crpozo.github.io/wfs-design-preview/assets/MET.webp"
+    "hero": "https://crpozo.github.io/wfs-design-preview/assets/MET.webp",
+    "hero_srcset": "https://crpozo.github.io/wfs-design-preview/assets/MET-750.webp 750w, https://crpozo.github.io/wfs-design-preview/assets/MET.webp 1122w",
+    "hero_sizes": "100vw"
   },
   "gate-cantilever": {
     "title": "Cantilever Gates",
@@ -174,7 +192,9 @@
       "page-gate.js"
     ],
     "prerender": true,
-    "hero": "https://crpozo.github.io/wfs-design-preview/assets/CANTILEVER.webp"
+    "hero": "https://crpozo.github.io/wfs-design-preview/assets/CANTILEVER.webp",
+    "hero_srcset": "https://crpozo.github.io/wfs-design-preview/assets/CANTILEVER-750.webp 750w, https://crpozo.github.io/wfs-design-preview/assets/CANTILEVER-1100.webp 1100w, https://crpozo.github.io/wfs-design-preview/assets/CANTILEVER.webp 1448w",
+    "hero_sizes": "100vw"
   },
   "gate-double": {
     "title": "Double Swing Gates",
@@ -189,7 +209,9 @@
       "page-gate.js"
     ],
     "prerender": true,
-    "hero": "https://crpozo.github.io/wfs-design-preview/assets/DOUBLE_GATE.webp"
+    "hero": "https://crpozo.github.io/wfs-design-preview/assets/DOUBLE_GATE.webp",
+    "hero_srcset": "https://crpozo.github.io/wfs-design-preview/assets/DOUBLE_GATE-750.webp 750w, https://crpozo.github.io/wfs-design-preview/assets/DOUBLE_GATE-1100.webp 1100w, https://crpozo.github.io/wfs-design-preview/assets/DOUBLE_GATE.webp 1536w",
+    "hero_sizes": "100vw"
   },
   "gate-rolling": {
     "title": "Rolling Gates",
@@ -204,7 +226,9 @@
       "page-gate.js"
     ],
     "prerender": true,
-    "hero": "https://crpozo.github.io/wfs-design-preview/assets/ROLLING_GATE.webp"
+    "hero": "https://crpozo.github.io/wfs-design-preview/assets/ROLLING_GATE.webp",
+    "hero_srcset": "https://crpozo.github.io/wfs-design-preview/assets/ROLLING_GATE-750.webp 750w, https://crpozo.github.io/wfs-design-preview/assets/ROLLING_GATE-1100.webp 1100w, https://crpozo.github.io/wfs-design-preview/assets/ROLLING_GATE.webp 1600w",
+    "hero_sizes": "100vw"
   },
   "gate-single": {
     "title": "Single Swing Gates",
@@ -219,7 +243,9 @@
       "page-gate.js"
     ],
     "prerender": true,
-    "hero": "https://crpozo.github.io/wfs-design-preview/assets/SINGLE_SWING_GATE.webp"
+    "hero": "https://crpozo.github.io/wfs-design-preview/assets/SINGLE_SWING_GATE.webp",
+    "hero_srcset": "https://crpozo.github.io/wfs-design-preview/assets/SINGLE_SWING_GATE-750.webp 750w, https://crpozo.github.io/wfs-design-preview/assets/SINGLE_SWING_GATE-1100.webp 1100w, https://crpozo.github.io/wfs-design-preview/assets/SINGLE_SWING_GATE.webp 1536w",
+    "hero_sizes": "100vw"
   },
   "gate-sliding": {
     "title": "Sliding Gates",
@@ -234,7 +260,9 @@
       "page-gate.js"
     ],
     "prerender": true,
-    "hero": "https://crpozo.github.io/wfs-design-preview/assets/SLIDING_GATE.webp"
+    "hero": "https://crpozo.github.io/wfs-design-preview/assets/SLIDING_GATE.webp",
+    "hero_srcset": "https://crpozo.github.io/wfs-design-preview/assets/SLIDING_GATE-750.webp 750w, https://crpozo.github.io/wfs-design-preview/assets/SLIDING_GATE-1100.webp 1100w, https://crpozo.github.io/wfs-design-preview/assets/SLIDING_GATE.webp 1448w",
+    "hero_sizes": "100vw"
   },
   "homeowners": {
     "title": "For Homeowners",
@@ -249,7 +277,9 @@
       "page-audience.js"
     ],
     "prerender": true,
-    "hero": "https://crpozo.github.io/wfs-design-preview/assets/projects/pvc-closed-top-white.jpg"
+    "hero": "https://crpozo.github.io/wfs-design-preview/assets/projects/pvc-closed-top-white.jpg",
+    "hero_srcset": "https://crpozo.github.io/wfs-design-preview/assets/projects/pvc-closed-top-white-750.webp 750w, https://crpozo.github.io/wfs-design-preview/assets/projects/pvc-closed-top-white.jpg 1200w",
+    "hero_sizes": "100vw"
   },
   "locations": {
     "title": "Yard Locations",
@@ -263,7 +293,9 @@
       "page-locations.js"
     ],
     "prerender": true,
-    "hero": "https://crpozo.github.io/wfs-design-preview/assets/hero-warehouse.webp"
+    "hero": "https://crpozo.github.io/wfs-design-preview/assets/hero-warehouse.webp",
+    "hero_srcset": "https://crpozo.github.io/wfs-design-preview/assets/hero-warehouse-750.webp 750w, https://crpozo.github.io/wfs-design-preview/assets/hero-warehouse-1100.webp 1100w, https://crpozo.github.io/wfs-design-preview/assets/hero-warehouse.webp 1600w",
+    "hero_sizes": "100vw"
   },
   "materials-comparison": {
     "title": "Materials Comparison",
@@ -278,7 +310,9 @@
       "page-edu.js"
     ],
     "prerender": true,
-    "hero": "https://crpozo.github.io/wfs-design-preview/assets/PVC.webp"
+    "hero": "https://crpozo.github.io/wfs-design-preview/assets/PVC.webp",
+    "hero_srcset": "https://crpozo.github.io/wfs-design-preview/assets/PVC-750.webp 750w, https://crpozo.github.io/wfs-design-preview/assets/PVC.webp 1122w",
+    "hero_sizes": "100vw"
   },
   "metal": {
     "title": "Metal / DuraFence",
@@ -294,7 +328,9 @@
       "page-material.js"
     ],
     "prerender": true,
-    "hero": "https://crpozo.github.io/wfs-design-preview/assets/MET.webp"
+    "hero": "https://crpozo.github.io/wfs-design-preview/assets/MET.webp",
+    "hero_srcset": "https://crpozo.github.io/wfs-design-preview/assets/MET-750.webp 750w, https://crpozo.github.io/wfs-design-preview/assets/MET.webp 1122w",
+    "hero_sizes": "100vw"
   },
   "pool-code": {
     "title": "Florida Pool Code",
@@ -308,7 +344,9 @@
       "page-edu.js"
     ],
     "prerender": true,
-    "hero": "https://crpozo.github.io/wfs-design-preview/assets/ALUM.webp"
+    "hero": "https://crpozo.github.io/wfs-design-preview/assets/ALUM.webp",
+    "hero_srcset": "https://crpozo.github.io/wfs-design-preview/assets/ALUM-750.webp 750w, https://crpozo.github.io/wfs-design-preview/assets/ALUM.webp 1122w",
+    "hero_sizes": "100vw"
   },
   "products": {
     "title": "Products",
@@ -323,7 +361,9 @@
       "page-products.js"
     ],
     "prerender": true,
-    "hero": "https://crpozo.github.io/wfs-design-preview/assets/PVC.webp"
+    "hero": "https://crpozo.github.io/wfs-design-preview/assets/PVC.webp",
+    "hero_srcset": "https://crpozo.github.io/wfs-design-preview/assets/PVC-750.webp 750w, https://crpozo.github.io/wfs-design-preview/assets/PVC.webp 1122w",
+    "hero_sizes": "100vw"
   },
   "projects": {
     "title": "Projects",
@@ -337,7 +377,9 @@
       "page-projects.js"
     ],
     "prerender": true,
-    "hero": "https://crpozo.github.io/wfs-design-preview/assets/MET.webp"
+    "hero": "https://crpozo.github.io/wfs-design-preview/assets/MET.webp",
+    "hero_srcset": "https://crpozo.github.io/wfs-design-preview/assets/MET-750.webp 750w, https://crpozo.github.io/wfs-design-preview/assets/MET.webp 1122w",
+    "hero_sizes": "100vw"
   },
   "resources": {
     "title": "Resources",
@@ -351,7 +393,9 @@
       "page-resources.js"
     ],
     "prerender": true,
-    "hero": "https://crpozo.github.io/wfs-design-preview/assets/gate-rolling.jpg"
+    "hero": "https://crpozo.github.io/wfs-design-preview/assets/gate-rolling.jpg",
+    "hero_srcset": "https://crpozo.github.io/wfs-design-preview/assets/gate-rolling-750.webp 750w, https://crpozo.github.io/wfs-design-preview/assets/gate-rolling-1100.webp 1100w, https://crpozo.github.io/wfs-design-preview/assets/gate-rolling.jpg 1400w",
+    "hero_sizes": "100vw"
   },
   "solutions": {
     "title": "Solutions",
@@ -365,7 +409,9 @@
       "page-solutions.js"
     ],
     "prerender": true,
-    "hero": "https://crpozo.github.io/wfs-design-preview/assets/wfs-shop.webp"
+    "hero": "https://crpozo.github.io/wfs-design-preview/assets/wfs-shop.webp",
+    "hero_srcset": "https://crpozo.github.io/wfs-design-preview/assets/wfs-shop-750.webp 750w, https://crpozo.github.io/wfs-design-preview/assets/wfs-shop-1100.webp 1100w, https://crpozo.github.io/wfs-design-preview/assets/wfs-shop.webp 1600w",
+    "hero_sizes": "100vw"
   },
   "specs": {
     "title": "Manufacturer Specs",
@@ -379,7 +425,9 @@
       "page-warranty.js"
     ],
     "prerender": true,
-    "hero": "https://crpozo.github.io/wfs-design-preview/assets/ECFENCE.webp"
+    "hero": "https://crpozo.github.io/wfs-design-preview/assets/ECFENCE.webp",
+    "hero_srcset": "https://crpozo.github.io/wfs-design-preview/assets/ECFENCE-750.webp 750w, https://crpozo.github.io/wfs-design-preview/assets/ECFENCE-1100.webp 1100w, https://crpozo.github.io/wfs-design-preview/assets/ECFENCE.webp 1600w",
+    "hero_sizes": "100vw"
   },
   "training-companion": {
     "title": "WFS Training Companion",
@@ -404,7 +452,9 @@
       "page-material.js"
     ],
     "prerender": true,
-    "hero": "https://crpozo.github.io/wfs-design-preview/assets/PVC.webp"
+    "hero": "https://crpozo.github.io/wfs-design-preview/assets/PVC.webp",
+    "hero_srcset": "https://crpozo.github.io/wfs-design-preview/assets/PVC-750.webp 750w, https://crpozo.github.io/wfs-design-preview/assets/PVC.webp 1122w",
+    "hero_sizes": "100vw"
   },
   "warranty-claims": {
     "title": "Submit a Warranty Claim",
@@ -418,7 +468,9 @@
       "page-warranty.js"
     ],
     "prerender": true,
-    "hero": "https://crpozo.github.io/wfs-design-preview/assets/gate-cantilever.webp"
+    "hero": "https://crpozo.github.io/wfs-design-preview/assets/gate-cantilever.webp",
+    "hero_srcset": "https://crpozo.github.io/wfs-design-preview/assets/gate-cantilever-750.webp 750w, https://crpozo.github.io/wfs-design-preview/assets/gate-cantilever-1100.webp 1100w, https://crpozo.github.io/wfs-design-preview/assets/gate-cantilever.webp 1400w",
+    "hero_sizes": "100vw"
   },
   "warranty": {
     "title": "Lifetime Warranty",
@@ -432,6 +484,8 @@
       "page-warranty.js"
     ],
     "prerender": true,
-    "hero": "https://crpozo.github.io/wfs-design-preview/assets/ec-fence.jpg"
+    "hero": "https://crpozo.github.io/wfs-design-preview/assets/ec-fence.jpg",
+    "hero_srcset": "https://crpozo.github.io/wfs-design-preview/assets/ec-fence-750.webp 750w, https://crpozo.github.io/wfs-design-preview/assets/ec-fence-1100.webp 1100w, https://crpozo.github.io/wfs-design-preview/assets/ec-fence.jpg 1600w",
+    "hero_sizes": "100vw"
   }
 }
