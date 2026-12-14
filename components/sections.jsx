@@ -181,7 +181,11 @@ const FeaturedGrid = () => {
           <div style={{
             display: 'flex', transform: `translateX(-${page * 100}%)`, transition: 'transform 0.6s cubic-bezier(0.35, 0, 0.15, 1)', }}>
             {Array.from({ length: pages }).map((_, pg) => (
-              <div key={pg} aria-hidden={pg !== page} style={{
+              /* La pagina que no esta a la vista no debe poder recibir el foco:
+                 con solo aria-hidden, el tabulador entraba en enlaces que no
+                 se ven. inert va como cadena porque React 18 no lo conoce
+                 como atributo booleano. */
+              <div key={pg} aria-hidden={pg !== page} inert={pg !== page ? '' : undefined} style={{
                 flex: '0 0 100%', minWidth: 0, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 34, }}>
                 {FEATURED.slice(pg * PER, pg * PER + PER).map((p, idx) => (
             <article key={p.sku} style={{
@@ -194,7 +198,7 @@ const FeaturedGrid = () => {
                 marginTop: 16, fontSize: 13.5, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--charcoal)', }}>{t(p.cat)} · {p.height}</div>
               <h3 className="display" style={{
                 margin: '8px 0 0', fontSize: 22.5, lineHeight: 1.15, fontWeight: 700, color: 'var(--ink)', }}>{t(p.name)}</h3>
-              <a href="estimate.html" className="mono" style={{
+              <a href="estimate.html" className="mono" tabIndex={pg === page ? undefined : -1} style={{
                 marginTop: 14, display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--tangerine)', }}>
                 {t('Request quote', 'Solicitar cotización')}
                 <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
@@ -424,7 +428,7 @@ const ProjectGallery = ({ featuredMaterial, items }) => {
           <div style={{
             display: 'flex', transform: `translateX(-${page * 100}%)`, transition: 'transform 0.6s cubic-bezier(0.35, 0, 0.15, 1)', }}>
             {Array.from({ length: pages }).map((_, pg) => (
-              <div key={pg} aria-hidden={pg !== page} style={{
+              <div key={pg} aria-hidden={pg !== page} inert={pg !== page ? '' : undefined} style={{
                 flex: '0 0 100%', minWidth: 0, display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 20, }}>
                 {projects.slice(pg * PER, pg * PER + PER).map((p, idx) => (
                   <article key={p.name.EN || p.name} style={{
@@ -437,7 +441,7 @@ const ProjectGallery = ({ featuredMaterial, items }) => {
                       marginTop: 16, fontSize: 13.5, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--charcoal)', }}>{t(MAT_LABELS[p.material] || p.material)}</div>
                     <h3 className="display" style={{
                       margin: '8px 0 0', fontSize: 20.5, lineHeight: 1.25, fontWeight: 700, color: 'var(--ink)', }}>{t(p.type)}</h3>
-                    <a href="contact.html#contact" className="mono" style={{
+                    <a href="contact.html#contact" className="mono" tabIndex={pg === page ? undefined : -1} style={{
                       marginTop: 14, display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--tangerine)', }}>
                       {t('Request quote', 'Solicitar cotización')}
                       <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
