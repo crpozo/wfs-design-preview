@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+<!-- Copia de prueba del tema 4.49.0 para medir en PageSpeed. Sin Analytics, sin CallRail y sin WordPress. El sitio real es el de la URL canonica. -->
+<link rel="canonical" href="https://westernfencesupply.com/training-companion/" />
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" type="image/svg+xml" href="https://crpozo.github.io/wfs-design-preview/assets/favicon.svg" />
+<link rel="preconnect" href="https://crpozo.github.io" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://crpozo.github.io/wfs-design-preview/wordpress-theme/wfs-site/fonts/Montserrat-latin.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://crpozo.github.io/wfs-design-preview/wordpress-theme/wfs-site/fonts/AlfaSlabOne-Regular.woff2" />
+<link rel="stylesheet" href="https://crpozo.github.io/wfs-design-preview/wordpress-theme/wfs-site/css/styles.css?ver=4.49.0" />
+<title>Western Fence Supply</title>
+<script>
+(function(){
+  var STRIP=/^(client_id|utm_[a-z_]+|gclid|fbclid|ttclid)$/i;
+  try{
+    var here=new URL(location.href);
+    if(here.searchParams.has('client_id')){
+      here.searchParams.delete('client_id');
+      var q=here.searchParams.toString();
+      history.replaceState(history.state,'',here.pathname+(q?'?'+q:'')+here.hash);
+    }
+  }catch(e){}
+  function clean(a){
+    var h=a.getAttribute('href');
+    if(!h||h.indexOf('?')===-1){return;}
+    var u; try{u=new URL(h,location.href);}catch(e){return;}
+    if(u.origin!==location.origin){return;}
+    var keys=[],changed=false; u.searchParams.forEach(function(v,k){keys.push(k);});
+    keys.forEach(function(k){ if(STRIP.test(k)){u.searchParams.delete(k);changed=true;} });
+    if(!changed){return;}
+    var q=u.searchParams.toString();
+    a.setAttribute('href',(/^https?:/i.test(h)?u.origin:'')+u.pathname+(q?'?'+q:'')+u.hash);
+  }
+  function sweep(root){
+    if(!root||!root.querySelectorAll){return;}
+    if(root.tagName==='A'){clean(root);}
+    var list=root.querySelectorAll('a[href*="?"]');
+    for(var i=0;i<list.length;i++){clean(list[i]);}
+  }
+  function start(){
+    sweep(document);
+    if(!window.MutationObserver){return;}
+    new MutationObserver(function(muts){
+      for(var i=0;i<muts.length;i++){
+        var m=muts[i];
+        if(m.type==='attributes'){ if(m.target.tagName==='A'){clean(m.target);} }
+        else{ for(var j=0;j<m.addedNodes.length;j++){ if(m.addedNodes[j].nodeType===1){sweep(m.addedNodes[j]);} } }
+      }
+    }).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['href']});
+  }
+  if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',start);}else{start();}
+  window.addEventListener('load',function(){sweep(document);});
+})();
+</script>
+	<script>
+/* Burbuja de chat propia; la de tawk se mantiene oculta siempre.
+ *
+ * Por que no usar la burbuja nativa: tawk pinta junto a ella el globo
+ * "We Are Here!" (un iframe de 124x95 que se comprobo visible con el chat
+ * minimizado) y en movil usa una pestana lateral. Ambas cosas son ajustes del
+ * panel de tawk, no del sitio. hideWidget() apaga las dos de una vez, asi que
+ * el tema pinta su propia burbuja: identica en escritorio y movil, sin globo
+ * posible, y con el color de la marca.
+ *
+ * El script de tawk se carga en la primera interaccion, no al abrir: la pagina
+ * no arrastra sus 8 archivos de entrada y la burbuja igual se ve desde el
+ * primer momento porque es nuestra.
+ *
+ * Para volver al widget nativo: define( 'WFS_TAWK_BUBBLE', true ) en wp-config.
+ */
+(function () {
+  var TAWK = /embed\.tawk\.to/;
+  window.__wfsTawkSrc = null;
+  window.__wfsChatOpen = false;
+
+  var rawInsert = Node.prototype.insertBefore;
+  var rawAppend = Node.prototype.appendChild;
+  var loading = false, restored = false;
+
+  /* Se aparta el script de tawk para cargarlo nosotros mas tarde. */
+  function intercept(original) {
+    return function (node) {
+      try {
+        if (!restored && node && node.tagName === 'SCRIPT' && TAWK.test(node.src || '')) {
+          window.__wfsTawkSrc = node.src;
+          return node;
+        }
+      } catch (e) {}
+      return original.apply(this, arguments);
+    };
+  }
+  Node.prototype.insertBefore = intercept(rawInsert);
+  Node.prototype.appendChild  = intercept(rawAppend);
+
+  function api() { return window.Tawk_API; }
+  function ready() { var a = api(); return a && typeof a.maximize === 'function'; }
+
+  /* El visitante cerro el chat: se vuelve a ocultar tawk y reaparece la
+     burbuja del tema. */
+  function closed() {
+    window.__wfsChatOpen = false;
+    document.documentElement.classList.remove('wfs-chat-open');
+    keepHidden();
+    setMode(false);
+  }
+
+  /* Mientras el visitante no pida chat, todo lo de tawk queda oculto. */
+  function keepHidden() {
+    if (window.__wfsChatOpen) { return; }
+    try { api().hideWidget(); } catch (e) {}
+  }
+
+  function loadTawk(onReady) {
+    if (ready()) { if (onReady) { onReady(); } return; }
+    if (!loading) {
+      loading = true;
+      restored = true;
+      Node.prototype.insertBefore = rawInsert;
+      Node.prototype.appendChild  = rawAppend;
+      window.Tawk_API = window.Tawk_API || {};
+      /* El snippet del sitio deja puesto Tawk_API.onLoad = maximize(), y por eso
+         el chat se abria solo en cuanto tawk terminaba de cargar. Se sobreescribe
+         aqui, justo antes de inyectar el script, para que el arranque solo oculte. */
+      window.Tawk_API.onLoad = function () {
+        try { window.Tawk_API.hideWidget(); } catch (e) {}
+        if (window.__wfsChatOpen) {
+          try { window.Tawk_API.showWidget(); } catch (e) {}
+          try { window.Tawk_API.maximize(); } catch (e) {}
+        }
+      };
+      var s = document.createElement('script');
+      s.async = true; s.charset = 'UTF-8';
+      s.setAttribute('crossorigin', '*');
+      s.src = window.__wfsTawkSrc || 'https://embed.tawk.to/6881734e416fc119149ce7c5/1j0srns0p';
+      rawAppend.call(document.head, s);
+    }
+    var tries = 0;
+    var iv = setInterval(function () {
+      if (ready()) {
+        clearInterval(iv);
+        keepHidden();
+        /* Callbacks como via rapida... */
+        try {
+          api().onChatMinimized = closed;
+          api().onChatHidden    = closed;
+          api().onUnreadCountChanged = function (n) { badge(n); };
+        } catch (e) {}
+        /* ...y un vigilante que consulta el estado real, porque tawk no
+           siempre dispara esos callbacks (se comprobo: al minimizar, el globo
+           reaparecia y la burbuja no volvia). Aqui no dependemos de eventos. */
+        setInterval(function () {
+          var max = false;
+          try { max = api().isChatMaximized(); } catch (e) { return; }
+          if (window.__wfsChatOpen && !max) { closed(); }
+          else if (!window.__wfsChatOpen) { keepHidden(); }
+        }, 250);
+        if (onReady) { onReady(); }
+      } else if (++tries > 100) { clearInterval(iv); }
+    }, 200);
+  }
+
+  /* ---- burbuja propia ---- */
+  var el, dot, icon;
+  var ICON_CHAT  = '<path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-3.8-.9L3 20l1.9-5.7a8.5 8.5 0 0 1-.9-3.8A8.38 8.38 0 0 1 12.5 2 8.38 8.38 0 0 1 21 10.5z"/>';
+  var ICON_CLOSE = '<path d="M6 9l6 6 6-6"/>';
+
+  /* La burbuja esta SIEMPRE visible: con el chat cerrado abre, y con el chat
+     abierto hace de boton de cerrar. Asi el lanzador de tawk (que es su boton
+     de cerrar) puede quedar oculto para siempre sin dejar al visitante sin
+     manera de cerrar el chat. */
+  function setMode(open) {
+    if (!el) { return; }
+    if (icon) { icon.innerHTML = open ? ICON_CLOSE : ICON_CHAT; }
+    el.setAttribute('aria-label', open ? 'Close chat' : 'Chat with Western Fence Supply');
+    el.classList.toggle('is-open', !!open);
+    if (open) { badge(0); }
+  }
+  function showBubble(v) { if (el) { el.style.display = 'flex'; } }
+  function badge(n) {
+    if (!dot) { return; }
+    dot.style.display = (n > 0) ? 'flex' : 'none';
+    dot.textContent = n > 9 ? '9+' : String(n);
+  }
+
+  function openChat() {
+    window.__wfsChatOpen = true;
+    document.documentElement.classList.add('wfs-chat-open');
+    setMode(true);
+    loadTawk(function () {
+      try { api().showWidget(); } catch (e) {}
+      try { api().maximize(); } catch (e) {}
+    });
+  }
+
+  function closeChat() {
+    try { api().minimize(); } catch (e) {}
+    closed();
+  }
+
+  function toggleChat() {
+    if (window.__wfsChatOpen) { closeChat(); } else { openChat(); }
+  }
+  /* El boton "Talk to a live agent" de la cabecera usa esto. */
+  window.wfsLoadChat = openChat;
+
+  function build() {
+    if (el || !document.body) { return; }
+    el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'wfs-chat-bubble';
+    el.setAttribute('aria-label', 'Chat with Western Fence Supply');
+    el.innerHTML =
+      '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"' +
+      ' stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-3.8-.9L3 20l1.9-5.7a8.5 8.5 0 0 1-.9-3.8' +
+      'A8.38 8.38 0 0 1 12.5 2 8.38 8.38 0 0 1 21 10.5z"/></svg>' +
+      '<span class="wfs-chat-bubble__badge" aria-hidden="true"></span>';
+    el.addEventListener('click', toggleChat);
+    document.body.appendChild(el);
+    dot  = el.querySelector('.wfs-chat-bubble__badge');
+    icon = el.querySelector('svg');
+    badge(0);
+    setMode(false);
+  }
+
+  /* Tawk se carga en la primera interaccion real, y nace oculto.
+     Sin 'scroll': escuchado en captura tambien recibe el desplazamiento que
+     hace solo el carrusel de productos, asi que tawk (8 archivos) acababa
+     cargandose en CADA visita nada mas abrir, y de ahi venia el error de
+     consola que marcaba PageSpeed. La rueda, el toque y el teclado cubren a
+     quien de verdad se desplaza. */
+  var events = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'mousemove'];
+  function warm() {
+    events.forEach(function (e) { window.removeEventListener(e, warm, true); });
+    if (!window.__wfsChatOpen) { loadTawk(null); }
+  }
+  events.forEach(function (e) { window.addEventListener(e, warm, { capture: true, passive: true, once: true }); });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', build);
+  } else {
+    build();
+  }
+})();
+</script>
+<style>
+/* Burbuja del tema. Misma pieza en escritorio y movil, abajo a la derecha. */
+.wfs-chat-bubble {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #263166;
+  color: #fff;
+  cursor: pointer;
+  z-index: 2147483000;
+  box-shadow: 0 10px 26px -6px rgba(38, 49, 102, 0.55);
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+.wfs-chat-bubble:hover { background: #2e59c1; transform: translateY(-2px); }
+/* Con el chat abierto la burbuja hace de boton de cerrar. */
+.wfs-chat-bubble.is-open { background: #1c2550; }
+.wfs-chat-bubble.is-open:hover { background: #2e59c1; }
+.wfs-chat-bubble:focus-visible { outline: 3px solid #2e59c1; outline-offset: 3px; }
+.wfs-chat-bubble__badge {
+  display: none;
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #2e59c1;
+  color: #fff;
+  font: 700 12px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 2px #263166;
+}
+@media (max-width: 640px) {
+  .wfs-chat-bubble { width: 52px; height: 52px; right: 16px; bottom: 16px; }
+}
+@media print { .wfs-chat-bubble { display: none !important; } }
+
+/* Refuerzo por CSS del lanzador y el globo de tawk, por si su script tarda en
+   responder a hideWidget(). No se puede usar display ni visibility ni opacity:
+   tawk las fija inline con !important y ganan sobre cualquier hoja de estilos.
+   clip-path es la unica que deja libre, y recorta el elemento por completo. */
+/* SIN condicion: el lanzador (64x60) y el globo (124x95) de tawk no deben
+   verse NUNCA, ni siquiera con el chat abierto. Antes esto colgaba de
+   html:not(.wfs-chat-open), y al cerrar con la X tawk los mostraba antes de
+   que el vigilante quitara la clase: ese era el parpadeo de unos segundos.
+   La ventana del chat (350px) no se toca, asi que abrir sigue funcionando. */
+iframe[scrolling="no"][width="64px"],
+iframe[scrolling="no"][width="124px"] {
+  clip-path: inset(50%) !important;
+  pointer-events: none !important;
+}
+/* Insignia de reCAPTCHA: el tema no usa ningun formulario que la necesite. */
+.grecaptcha-badge { display: none !important; }
+</style>
+	<!-- GA omitido en la prueba local -->
+<script defer src="https://crpozo.github.io/wfs-design-preview/wordpress-theme/wfs-site/apps/wfs-attribution.js?ver=4.49.0"></script>
+<script>
+(function(){
+  var SRC="https://crpozo.github.io/wfs-design-preview/theme-test/stub-swap.js", loaded=false;
+  function load(){
+    if(loaded){ return; } loaded=true;
+    var s=document.createElement('script'); s.async=true; s.src=SRC;
+    document.head.appendChild(s);
+  }
+  if(window.__wfsMounted){ load(); } else { document.addEventListener('wfs:mounted', load); }
+  window.addEventListener('load', function(){ setTimeout(load, 1500); });
+})();
+(function(){
+  var timer=null, last='';
+  function telList(){ var a=document.querySelectorAll('a[href^="tel:"]'), s=''; for(var i=0;i<a.length;i++){ s+=a[i].getAttribute('href')+'|'; } return s; }
+  function reswap(){
+    timer=null;
+    if(!window.CallTrk || typeof window.CallTrk.swap!=='function'){ return; }
+    var now=telList(); if(now===last){ return; }
+    try{ window.CallTrk.swap(); }catch(e){}
+    last=telList();
+  }
+  function schedule(){ if(!timer){ timer=setTimeout(reswap,400); } }
+  function start(){
+    schedule();
+    if(window.MutationObserver){ new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true}); }
+  }
+  if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',start); } else { start(); }
+  window.addEventListener('load',schedule);
+})();
+</script>
+	<meta name="description" content="Internal training portal for Western Fence Supply staff. Watch the short platform tour, then log in with your WFS credentials to start your first module." />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="WFS Training Companion Login | Western Fence Supply" />
+<meta property="og:description" content="Internal training portal for Western Fence Supply staff. Watch the short platform tour, then log in with your WFS credentials to start your first module." />
+<meta property="og:image" content="https://crpozo.github.io/wfs-design-preview/assets/hero-warehouse.webp" />
+<meta name="twitter:card" content="summary_large_image" />
+</head>
+<body class="page">
+<div id="root" data-wfs-pre="1"><header style="background: var(--white); border-bottom: 1px solid rgba(38, 49, 102, 0.1); position: sticky; top: 0; z-index: 50;"><div class="container" style="display: flex; align-items: center; justify-content: space-between; padding-top: 14px; padding-bottom: 14px; gap: 20px;"><a href="https://crpozo.github.io/wfs-design-preview/theme-test/" style="display: inline-flex; align-items: center;"><img src="https://crpozo.github.io/wfs-design-preview/assets/wfs-logo.svg?v=3" alt="Western Fence Supply" style="height: 36px; width: auto; display: block;"/></a><div style="display: flex; align-items: center; gap: 20px;"><span class="mono wfs-hide-mobile" style="font-size: 13.5px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--charcoal);">Training Companion</span><div class="mono" style="display: inline-flex; align-items: center; gap: 14px;"><button style="display: inline-flex; align-items: center; gap: 6px; padding: 0; background: transparent; cursor: pointer; font-family: inherit; font-size: 13.5px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink);"><span aria-hidden="true" style="font-size: 15.5px; line-height: 1; filter: none; opacity: 1;">🇺🇸</span>EN</button><button style="display: inline-flex; align-items: center; gap: 6px; padding: 0; background: transparent; cursor: pointer; font-family: inherit; font-size: 13.5px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(38, 49, 102, 0.72);"><span aria-hidden="true" style="font-size: 15.5px; line-height: 1; filter: grayscale(0.55); opacity: 0.75;">🇲🇽</span>ES</button></div></div></div></header><main id="main"><section style="background: var(--ink); color: var(--white); padding: clamp(44px, 7vh, 72px) 0;"><div class="container"><div class="mono" style="display: inline-flex; align-items: center; gap: 12px; margin-bottom: 18px; font-size: 13.5px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: rgba(255, 255, 255, 0.75);">WFS · Internal training</div><h1 class="display" style="margin: 0; font-size: clamp(30px, 3.6vw, 50px); line-height: 1.02; font-weight: 800; text-transform: uppercase; letter-spacing: -0.01em;">Before you<!-- --> <span style="color: var(--sky);">begin.</span></h1><div style="margin-top: 16px; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap;"><p style="margin: 0; max-width: 420px; font-size: 16px; line-height: 1.6; color: rgba(255, 255, 255, 0.8);">Two steps between you and your first module: watch the short platform tour, then log in.</p><a href="https://westernfencesupply.com/training/" target="_blank" rel="noopener" class="mono" style="font-size: 13.5px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--tangerine); border-bottom: 1px solid rgba(46, 89, 193, 0.5); padding-bottom: 3px; white-space: nowrap;">Already trained? Skip to login →</a></div></div></section><section style="background: var(--white); padding: clamp(56px, 8vh, 90px) 0 clamp(64px, 9vh, 110px);"><div class="container" style="max-width: 900px;"><div style="position: relative;"><div aria-hidden="true" style="position: absolute; left: 19px; top: 10px; bottom: 10px; width: 1px; background: rgba(38, 49, 102, 0.2);"></div><div style="display: grid; grid-template-columns: 64px 1fr; align-items: start; padding-bottom: clamp(40px, 6vh, 64px);"><span class="mono" aria-hidden="true" style="position: relative; z-index: 1; flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; background: var(--tangerine); border: none; color: var(--white); display: inline-flex; align-items: center; justify-content: center; font-size: 15.5px; font-weight: 700;">1</span><div><div class="mono" style="font-size: 13.5px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--tangerine); margin-bottom: 8px;">Required · 3:14</div><h2 class="display" style="margin: 0 0 10px; font-size: clamp(19px, 1.8vw, 24px); line-height: 1.1; font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em; color: var(--ink);">Watch the platform tour</h2><p style="margin: 0; max-width: 560px; font-size: 16px; line-height: 1.65; color: var(--charcoal);">The modules, how to navigate, and how your progress is tracked, everything you need to get started with confidence.</p><div style="margin-top: 24px; max-width: 680px;"><div style="position: relative; aspect-ratio: 16 / 9; background: rgb(38, 49, 102); border: 1px solid rgba(38, 49, 102, 0.15); overflow: hidden;"><video controls="" playsinline="" preload="metadata" poster="https://crpozo.github.io/wfs-design-preview/assets/training/poster.svg" style="position: absolute; inset: 0; width: 100%; height: 100%; background: rgb(38, 49, 102);"><source src="https://crpozo.github.io/wfs-design-preview/assets/training/wfs-training-tutorial.mp4" type="video/mp4"/></video><span class="mono" aria-hidden="true" style="position: absolute; top: 12px; right: 12px; background: var(--ink); color: var(--white); padding: 4px 9px; font-size: 13.5px; font-weight: 700; letter-spacing: 0.1em; pointer-events: none;">3:14</span></div><div style="margin-top: 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap;"><span class="mono" style="font-size: 13px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--charcoal);">Welcome to the Training Companion</span><span style="font-size: 14.5px; color: var(--charcoal);">Not loading?<!-- --> <a href="https://westernfencesupply.com/training/" target="_blank" rel="noopener" style="color: var(--tangerine);">Continue to login</a></span></div></div></div></div><div style="display: grid; grid-template-columns: 64px 1fr; align-items: start; padding-bottom: clamp(40px, 6vh, 64px);"><span class="mono" aria-hidden="true" style="position: relative; z-index: 1; flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; background: var(--white); border: 1.5px solid var(--ink); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; font-size: 15.5px; font-weight: 700;">2</span><div><div class="mono" style="font-size: 13.5px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--tangerine); margin-bottom: 8px;">In the tour</div><h2 class="display" style="margin: 0 0 10px; font-size: clamp(19px, 1.8vw, 24px); line-height: 1.1; font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em; color: var(--ink);">Know your way around</h2><p style="margin: 0; max-width: 560px; font-size: 16px; line-height: 1.65; color: var(--charcoal);">You&#x27;ll see how to find your assigned modules, work through lessons at your pace, mark them complete, and check how far you are from finishing.</p></div></div><div style="display: grid; grid-template-columns: 64px 1fr; align-items: start;"><span class="mono" aria-hidden="true" style="position: relative; z-index: 1; flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; background: var(--white); border: 1.5px solid var(--ink); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; font-size: 15.5px; font-weight: 700;">3</span><div><div class="mono" style="font-size: 13.5px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--tangerine); margin-bottom: 8px;">Then</div><h2 class="display" style="margin: 0 0 10px; font-size: clamp(19px, 1.8vw, 24px); line-height: 1.1; font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em; color: var(--ink);">Log in and start module one</h2><p style="margin: 0; max-width: 560px; font-size: 16px; line-height: 1.65; color: var(--charcoal);">Your progress is saved automatically, leave any time and pick up exactly where you left off.</p><div style="margin-top: 22px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap;"><a href="https://westernfencesupply.com/training/" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; gap: 12px; padding: 15px 26px; background: var(--tangerine); color: var(--white); font-family: var(--sans); font-size: 14.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; box-shadow: 0 10px 26px rgba(46, 89, 193, 0.35); transition: transform 0.18s;">Login to Training Companion<svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8h10m0 0L9 4m4 4l-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></a><span class="mono" style="font-size: 13px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--charcoal);">Uses your WFS staff credentials</span></div></div></div></div></div></section></main><footer style="background: var(--ink); border-top: 1px solid rgba(255, 255, 255, 0.12); padding: 22px 0;"><div class="container" style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;"><span class="mono" style="font-size: 13.5px; letter-spacing: 0.14em; color: rgba(255, 255, 255, 0.55); text-transform: uppercase;">© Western Fence Supply · <!-- -->Internal training resource</span><a href="https://crpozo.github.io/wfs-design-preview/theme-test/" class="mono" style="font-size: 13.5px; letter-spacing: 0.14em; color: rgba(255, 255, 255, 0.7); text-transform: uppercase;">westernfencesupply.com</a></div></footer></div>
+
+<script>
+/* Los formularios postean aqui; sin esto quedarian sin destino. */
+window.WFS_FORM_ENDPOINT = "https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/wp-json\/wfs\/v1\/lead";
+window.WFS_NONCE = "nonce";
+
+/* Los componentes enlazan a "products.html". Aqui se traduce a la URL real de
+   WordPress, conservando el ancla (#contact) cuando la hay. */
+window.WFS_LINKS = {"Homepage.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/","about.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/about\/","aluminum.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/aluminum\/","areas-we-serve.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/areas-we-serve\/","articles.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/articles\/","chain-link.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/chain-link\/","contact.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/contact\/","contractors.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/contractors\/","ecfence.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/ecfence\/","estimate.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/estimate\/","faq.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/faq\/","gate-cantilever.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/gate-cantilever\/","gate-double.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/gate-double\/","gate-rolling.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/gate-rolling\/","gate-single.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/gate-single\/","gate-sliding.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/gate-sliding\/","homeowners.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/homeowners\/","locations.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/locations\/","materials-comparison.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/materials-comparison\/","metal.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/metal\/","pool-code.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/pool-code\/","products.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/products\/","projects.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/projects\/","resources.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/resources\/","solutions.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/solutions\/","specs.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/specs\/","training-companion.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/training-companion\/","vinyl.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/vinyl\/","warranty-claims.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/warranty-claims\/","warranty.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/warranty\/","index.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/","blog.html":"https:\/\/crpozo.github.io\/wfs-design-preview\/theme-test\/blog\/"};
+window.WFS_ASSET_BASE = "https:\/\/crpozo.github.io\/wfs-design-preview\/assets";
+window.WFS_LOCAL_ASSETS = {"ALUM.webp":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/ALUM.webp","CANTILEVER.webp":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/CANTILEVER.webp","CHAINLINK.webp":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/CHAINLINK.webp","DOUBLE_GATE.webp":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/DOUBLE_GATE.webp","ECFENCE.webp":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/ECFENCE.webp","MET.webp":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/MET.webp","PVC.webp":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/PVC.webp","ROLLING_GATE.webp":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/ROLLING_GATE.webp","SINGLE_SWING_GATE.webp":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/SINGLE_SWING_GATE.webp","SLIDING_GATE.webp":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/SLIDING_GATE.webp","covers\/cover-aluminum-fence.jpg":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/covers\/cover-aluminum-fence.jpg","covers\/cover-chain-link-fence.jpg":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/covers\/cover-chain-link-fence.jpg","covers\/cover-metal-fence.jpg":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/covers\/cover-metal-fence.jpg","covers\/cover-vinyl-fence.jpg":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/covers\/cover-vinyl-fence.jpg","ec-fence.jpg":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/ec-fence.jpg","gate-cantilever.webp":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/gate-cantilever.webp","gate-rolling.jpg":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/gate-rolling.jpg","hero-warehouse.webp":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/hero-warehouse.webp","projects\/pvc-closed-top-white.jpg":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/projects\/pvc-closed-top-white.jpg","second-video-poster.jpg":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/second-video-poster.jpg","specs\/alum-4ft-com-2rail-smooth-bottom-3in-panel.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/alum-4ft-com-2rail-smooth-bottom-3in-panel.pdf","specs\/alum-4ft-com-2rail-smooth-bottom-3in-post.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/alum-4ft-com-2rail-smooth-bottom-3in-post.pdf","specs\/alum-4ft-res-2rail-smooth-bottom-3in-panel.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/alum-4ft-res-2rail-smooth-bottom-3in-panel.pdf","specs\/alum-4ft-res-2rail-smooth-bottom-panel.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/alum-4ft-res-2rail-smooth-bottom-panel.pdf","specs\/alum-4ft-res-2rail-smooth-bottom-post.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/alum-4ft-res-2rail-smooth-bottom-post.pdf","specs\/alum-4ft-res-3rail-puppy-picket-panel.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/alum-4ft-res-3rail-puppy-picket-panel.pdf","specs\/alum-4ft-res-3rail-puppy-picket-post.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/alum-4ft-res-3rail-puppy-picket-post.pdf","specs\/alum-4ft-res-3rail-rake-bottom-panel.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/alum-4ft-res-3rail-rake-bottom-panel.pdf","specs\/alum-4ft-res-3rail-rake-bottom-post.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/alum-4ft-res-3rail-rake-bottom-post.pdf","specs\/alum-4x4-com-2rail-smooth-bottom-3in-gate.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/alum-4x4-com-2rail-smooth-bottom-3in-gate.pdf","specs\/alum-4x4-res-2rail-smooth-bottom-gate.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/alum-4x4-res-2rail-smooth-bottom-gate.pdf","specs\/alum-4x4-res-3rail-puppy-picket-gate.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/alum-4x4-res-3rail-puppy-picket-gate.pdf","specs\/alum-4x4-res-3rail-rake-bottom-gate.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/alum-4x4-res-3rail-rake-bottom-gate.pdf","specs\/alum-4x5-com-2rail-smooth-bottom-3in-gate.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/alum-4x5-com-2rail-smooth-bottom-3in-gate.pdf","specs\/alum-4x5-res-2rail-smooth-bottom-gate.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/alum-4x5-res-2rail-smooth-bottom-gate.pdf","specs\/alum-4x5-res-3rail-puppy-picket-gate.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/alum-4x5-res-3rail-puppy-picket-gate.pdf","specs\/alum-4x5-res-3rail-rake-bottom-gate.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/alum-4x5-res-3rail-rake-bottom-gate.pdf","specs\/alum-5ft-res-3rail-rake-bottom-panel.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/alum-5ft-res-3rail-rake-bottom-panel.pdf","specs\/alum-5ft-res-3rail-rake-bottom-post.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/alum-5ft-res-3rail-rake-bottom-post.pdf","specs\/alum-5x4-res-3rail-rake-bottom-gate.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/alum-5x4-res-3rail-rake-bottom-gate.pdf","specs\/alum-5x5-res-3rail-rake-bottom-gate.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/alum-5x5-res-3rail-rake-bottom-gate.pdf","specs\/alum-6ft-com-3rail-rake-bottom-panel.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/alum-6ft-com-3rail-rake-bottom-panel.pdf","specs\/alum-6ft-com-3rail-rake-bottom-post.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/alum-6ft-com-3rail-rake-bottom-post.pdf","specs\/alum-6x4-com-3rail-rake-bottom-gate.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/alum-6x4-com-3rail-rake-bottom-gate.pdf","specs\/alum-6x5-com-3rail-rake-bottom-gate.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/alum-6x5-com-3rail-rake-bottom-gate.pdf","specs\/alum-technical-drawings-full-set.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/alum-technical-drawings-full-set.pdf","specs\/chainlink-gate-cantilever-truss-detail.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/chainlink-gate-cantilever-truss-detail.pdf","specs\/chainlink-gate-cantilever.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/chainlink-gate-cantilever.pdf","specs\/chainlink-gate-double.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/chainlink-gate-double.pdf","specs\/chainlink-gate-single.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/chainlink-gate-single.pdf","specs\/ecfence-hvhz-sealed-engineering.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/ecfence-hvhz-sealed-engineering.pdf","specs\/hardware-2x2-floor-flange-mount.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/hardware-2x2-floor-flange-mount.pdf","specs\/hardware-hinge-alum-5in-heavy-duty-self-closing.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/hardware-hinge-alum-5in-heavy-duty-self-closing.pdf","specs\/hardware-hinge-alum-self-closing-stainless.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/hardware-hinge-alum-self-closing-stainless.pdf","specs\/hardware-hinge-blind.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/hardware-hinge-blind.pdf","specs\/hardware-hinge-butterfly-spring-loaded.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/hardware-hinge-butterfly-spring-loaded.pdf","specs\/hardware-hinge-chain-link-self-closing-set.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/hardware-hinge-chain-link-self-closing-set.pdf","specs\/hardware-hinge-chain-link.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/hardware-hinge-chain-link.pdf","specs\/hardware-hinge-dd-pvc.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/hardware-hinge-dd-pvc.pdf","specs\/hardware-hinge-dd-self-closing-chain-link.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/hardware-hinge-dd-self-closing-chain-link.pdf","specs\/hardware-hinge-heavy-duty.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/hardware-hinge-heavy-duty.pdf","specs\/hardware-hinge-spring-pvc.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/hardware-hinge-spring-pvc.pdf","specs\/hardware-hinge-truclose-heavy-duty.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/hardware-hinge-truclose-heavy-duty.pdf","specs\/hardware-latch-alum-gravity.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/hardware-latch-alum-gravity.pdf","specs\/hardware-latch-alum-pull.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/hardware-latch-alum-pull.pdf","specs\/hardware-latch-dd-lokklatch-regular.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/hardware-latch-dd-lokklatch-regular.pdf","specs\/hardware-latch-lokklatch-handle.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/hardware-latch-lokklatch-handle.pdf","specs\/hardware-latch-magnalatch-top-pull.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/hardware-latch-magnalatch-top-pull.pdf","specs\/hardware-latch-pvc.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/hardware-latch-pvc.pdf","specs\/hardware-latch-stainless-mini.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/hardware-latch-stainless-mini.pdf","specs\/hardware-latch-white-gate-extension.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/hardware-latch-white-gate-extension.pdf","specs\/hardware-latch-zip.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/hardware-latch-zip.pdf","specs\/hardware-male-wall-hanger.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/specs\/hardware-male-wall-hanger.pdf","wfs-catalog.pdf":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/wfs-catalog.pdf","wfs-shop.webp":"https:\/\/crpozo.github.io\/wfs-design-preview\/wordpress-theme\/wfs-site\/assets\/wfs-shop.webp"};
+/* El resolvedor vive en apps/wfs-links.js, compartido con el blog. */
+</script>
+<script defer src="https://crpozo.github.io/wfs-design-preview/wordpress-theme/wfs-site/apps/wfs-links.js?ver=4.49.0"></script>
+
+
+<script>
+(function () {
+  function isDefault() {
+    try {
+      return (localStorage.getItem('wfs:lang') || 'EN') === 'EN' &&
+             (localStorage.getItem('wfs:mode') || 'HOMEOWNER') === 'HOMEOWNER';
+    } catch (e) { return true; }
+  }
+  function Mounted(p) {
+    React.useEffect(function () {
+      if (window.__wfsMounted) { return; }
+      window.__wfsMounted = true;
+      try { document.dispatchEvent(new Event('wfs:mounted')); } catch (e) {}
+    }, []);
+    return p.children;
+  }
+  window.wfsMount = function (el, id) {
+    var node = document.getElementById(id || 'root');
+    if (!node || !window.React || !window.ReactDOM) { return; }
+    var tree = React.createElement(Mounted, null, el);
+    var pre  = node.getAttribute('data-wfs-pre') === '1' && !!node.firstChild;
+    var go   = React.startTransition || function (f) { f(); };
+    go(function () {
+      if (pre && isDefault()) {
+        ReactDOM.hydrateRoot(node, tree, { onRecoverableError: function () {} });
+      } else {
+        ReactDOM.createRoot(node).render(tree);
+      }
+    });
+  };
+})();
+</script>
+	<script defer src="https://crpozo.github.io/wfs-design-preview/wordpress-theme/wfs-site/vendor/react.production.min.js?ver=4.49.0"></script>
+<script defer src="https://crpozo.github.io/wfs-design-preview/wordpress-theme/wfs-site/vendor/react-dom.production.min.js?ver=4.49.0"></script>
+<script defer src="https://crpozo.github.io/wfs-design-preview/wordpress-theme/wfs-site/components/shared.js?ver=4.49.0"></script>
+<script defer src="https://crpozo.github.io/wfs-design-preview/wordpress-theme/wfs-site/components/page-training.js?ver=4.49.0"></script>
+<script defer src="https://crpozo.github.io/wfs-design-preview/wordpress-theme/wfs-site/apps/training-companion.js?ver=4.49.0"></script>
+<div class="wpautoterms-footer"><p><a href="#">Terms and Conditions</a> - <a href="#">Privacy Policy</a></p></div></body>
+</html>

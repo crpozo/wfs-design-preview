@@ -50,17 +50,20 @@ function register_setting() {} function add_settings_field() {} function registe
 require $THEME . '/functions.php';
 do_action( 'after_setup_theme' );
 ob_start();
+/* Si el sitio vive en una subcarpeta (ORIGIN con ruta), REQUEST_URI la lleva,
+   igual que en un WordPress instalado en subdirectorio. */
+$BASE = rtrim( (string) parse_url( $ORIGIN, PHP_URL_PATH ), '/' );
 if ( 'llms' === $SLUG ) {
-	$_SERVER['REQUEST_URI'] = '/llms.txt';
+	$_SERVER['REQUEST_URI'] = $BASE . '/llms.txt';
 	/* wfs_llms_txt termina con exit: se recoge lo que haya impreso. */
 	register_shutdown_function( function () { $o = ob_get_clean(); file_put_contents( 'php://stdout', $o ); } );
 	do_action( 'template_redirect' );
 	echo "(llms.txt no respondio)\n";
 } elseif ( 'blog' === $SLUG ) {
-	$_SERVER['REQUEST_URI'] = '/blog/';
+	$_SERVER['REQUEST_URI'] = $BASE . '/blog/';
 	require $THEME . '/home.php';
 } else {
-	$_SERVER['REQUEST_URI'] = 'homepage' === $SLUG ? '/' : '/' . $SLUG . '/';
+	$_SERVER['REQUEST_URI'] = $BASE . ( 'homepage' === $SLUG ? '/' : '/' . $SLUG . '/' );
 	require $THEME . '/index.php';
 }
 echo ob_get_clean();
