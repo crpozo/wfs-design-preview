@@ -48,3 +48,37 @@ ve igual que dibujada por React en el cliente. Esto último importa porque
 `styles.css` tiene reglas que leen el texto del atributo `style`
 (`[style*="grid-template-columns: 1fr 1fr"]`), y el prerender tiene que
 escribirlo exactamente como lo escribe el navegador.
+
+# Medir el tema en PageSpeed antes de instalarlo
+
+PageSpeed solo mide URLs públicas. `testbench/publish.py` deja una copia del
+tema compilado en `theme-test/` (raíz del repo), que GitHub Pages sirve en
+`https://crpozo.github.io/wfs-design-preview/theme-test/`:
+
+```bash
+cd wordpress-theme
+python3 build-exact.py
+python3 tools/testbench/publish.py
+git add -A ../theme-test . && git commit -m "..." && git push
+```
+
+La copia no lleva Analytics, Tag Manager ni CallRail (el script falla si queda
+alguna referencia) y su `canonical` apunta a producción, así que no compite en
+buscadores. Su nota es el **techo del tema**, no la de producción: allí se
+suman las etiquetas de marketing, WordPress y Kinsta.
+
+# Fotos grandes: variantes de 750 y 1100 px
+
+`build-exact.py` genera `<foto>-750.webp` y `<foto>-1100.webp` (necesita
+Pillow; sin él avisa y sigue) para las fotos de portada, y las anuncia con
+`srcset` en el HTML prerenderizado:
+
+- en la portada de cada página (`sizes="100vw"`, más el `preload` de
+  `inc/performance.php`);
+- en las tarjetas que repiten esas fotos más abajo (`sizes="auto, 100vw"`):
+  imágenes `loading="lazy"` que van a caja completa, por `style` o por una de
+  las clases de `CAJA_COMPLETA`. Si se añade otra clase de ese tipo en
+  `styles.css`, hay que sumarla a esa lista.
+
+React no conoce ese `srcset`; `apps/wfs-links.js` lo retira si alguna vez le
+cambia el `src` a una de esas imágenes.
