@@ -283,12 +283,17 @@ try:
     # entiende, vale el 100vw de reserva. Si React cambia luego el src de una
     # de estas imagenes, wfs-links.js le quita el srcset (ver alli).
     en_tarjetas = set()
+    # Clases de styles.css que tambien dan a la imagen la caja completa de su
+    # contenedor (position absolute, inset 0, width y height al 100 %).
+    CAJA_COMPLETA = ("wfs-msys__img", "wfs-areas-cta__bg")
     def _tarjeta(m):
         tag = m.group(0)
         estilo = re.search(r'\sstyle="([^"]*)"', tag)
+        clase = re.search(r'\sclass="([^"]*)"', tag)
         fuente = re.search(r'\ssrc="([^"]+)"', tag)
-        if (" srcset=" in tag or 'loading="lazy"' not in tag or not fuente or not estilo
-                or "width: 100%" not in estilo.group(1) or "height: 100%" not in estilo.group(1)):
+        a_caja = (estilo and "width: 100%" in estilo.group(1) and "height: 100%" in estilo.group(1)) or (
+            clase and any(c in CAJA_COMPLETA for c in clase.group(1).split()))
+        if " srcset=" in tag or 'loading="lazy"' not in tag or not fuente or not a_caja:
             return tag
         src = html.unescape(fuente.group(1))
         if not src.startswith(ASSET_BASE + "/"):
