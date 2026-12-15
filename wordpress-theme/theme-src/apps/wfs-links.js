@@ -46,6 +46,19 @@
   if (window.MutationObserver && document.body) {
     new MutationObserver(function () { patch(document.body); })
       .observe(document.body, { childList: true, subtree: true });
+    /* El build le pone srcset (variantes ligeras) a algunas fotos del HTML
+       prerenderizado. React no sabe que existe: si mas tarde le cambia el src
+       a una de ellas (una pestana, un selector), el navegador seguiria
+       mostrando la del srcset. En cuanto el src cambia, se le quita. */
+    new MutationObserver(function (cambios) {
+      for (var i = 0; i < cambios.length; i++) {
+        var el = cambios[i].target;
+        if (el.tagName === 'IMG' && el.hasAttribute('srcset') && el.getAttribute('src') !== cambios[i].oldValue) {
+          el.removeAttribute('srcset');
+          el.removeAttribute('sizes');
+        }
+      }
+    }).observe(document.body, { attributes: true, attributeFilter: ['src'], attributeOldValue: true, subtree: true });
   }
   document.addEventListener('DOMContentLoaded', function () { patch(document); });
 })();

@@ -272,9 +272,44 @@ try:
             pre.write_text(doc)
             page["hero_srcset"] = srcset
             page["hero_sizes"] = "100vw"
+    # ------------------------------------------- las mismas fotos, en tarjetas
+    # Esas fotos se repiten mas abajo como tarjetas de 200 a 400 px (la
+    # comparativa de materiales, los articulos). Bajarlas enteras, a 300 KB
+    # cada una, le quitaba ancho de banda a la portada: /materials-comparison/
+    # marcaba 4,7 s de LCP en movil. Se les anuncia el mismo srcset. Solo a las
+    # que son lazy y van a caja completa (width y height al 100 %), para que el
+    # tamano en pantalla lo siga mandando el CSS; "sizes=auto" hace que el
+    # navegador elija segun el ancho real de la tarjeta y, donde no lo
+    # entiende, vale el 100vw de reserva. Si React cambia luego el src de una
+    # de estas imagenes, wfs-links.js le quita el srcset (ver alli).
+    en_tarjetas = set()
+    def _tarjeta(m):
+        tag = m.group(0)
+        estilo = re.search(r'\sstyle="([^"]*)"', tag)
+        fuente = re.search(r'\ssrc="([^"]+)"', tag)
+        if (" srcset=" in tag or 'loading="lazy"' not in tag or not fuente or not estilo
+                or "width: 100%" not in estilo.group(1) or "height: 100%" not in estilo.group(1)):
+            return tag
+        src = html.unescape(fuente.group(1))
+        if not src.startswith(ASSET_BASE + "/"):
+            return tag
+        variantes, ancho = hechas.get(src[len(ASSET_BASE) + 1:].split("?")[0], ((), 0))
+        if not variantes:
+            return tag
+        cands = [f"{ASSET_BASE}/{v} {w}w" for v, w in variantes]
+        en_tarjetas.update(c.split(" ")[0] for c in cands)
+        srcset = html.escape(", ".join(cands + [f"{src} {ancho}w"]), quote=True)
+        return tag[:fuente.end()] + f' srcset="{srcset}" sizes="auto, 100vw"' + tag[fuente.end():]
+    for slug in pages:
+        pre = OUT / "prerender" / f"{slug}.html"
+        if pre.is_file():
+            antes = pre.read_text()
+            despues = re.sub(r"<img\b[^>]*>", _tarjeta, antes)
+            if despues != antes:
+                pre.write_text(despues)
     # Una variante que ninguna pagina anuncia no viaja en el tema (la portada
     # de la home es el poster de un video, no un <img>, y no admite srcset).
-    usadas = {c.split(" ")[0] for p in pages.values() for c in p.get("hero_srcset", "").split(", ") if c}
+    usadas = en_tarjetas | {c.split(" ")[0] for p in pages.values() for c in p.get("hero_srcset", "").split(", ") if c}
     for variantes, _ in hechas.values():
         for vrel, _w in variantes:
             if f"{ASSET_BASE}/{vrel}" not in usadas:
