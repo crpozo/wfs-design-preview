@@ -5,17 +5,13 @@
  * entrada no se vea como una pagina de otro sitio web.
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
-$wfs_assets_origin = wp_parse_url( WFS_ASSETS, PHP_URL_SCHEME ) . '://' . wp_parse_url( WFS_ASSETS, PHP_URL_HOST );
 ?>
 <!DOCTYPE html>
 <html <?php language_attributes(); ?>>
 <head>
 <meta charset="<?php bloginfo( 'charset' ); ?>" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="icon" type="image/svg+xml" href="<?php echo esc_url( WFS_ASSETS . '/favicon.svg' ); ?>" />
-<?php /* Sin crossorigin: de ese origen salen imagenes y video, que se piden sin
-         CORS; con el atributo el navegador abria una conexion que no usaba. */ ?>
-<link rel="preconnect" href="<?php echo esc_url( $wfs_assets_origin ); ?>" />
+<link rel="icon" type="image/svg+xml" href="<?php echo esc_url( wfs_asset_url( 'favicon.svg' ) ); ?>" />
 <?php /* Montserrat va dentro del tema (fonts/, licencia OFL) y la declara
          styles.css. Antes eran una hoja de Google que bloqueaba el pintado y
          una conexion mas a otro servidor. */ ?>

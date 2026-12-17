@@ -80,5 +80,58 @@ Pillow; sin él avisa y sigue) para las fotos de portada, y las anuncia con
   las clases de `CAJA_COMPLETA`. Si se añade otra clase de ese tipo en
   `styles.css`, hay que sumarla a esa lista.
 
+Desde la 4.50 también las tienen las fotos de obra y demás imágenes de más de
+90 KB que salen en tarjetas (`PESO_MINIMO`; la de 1100 solo por encima de
+250 KB), aunque no sean portada de ninguna página.
+
 React no conoce ese `srcset`; `apps/wfs-links.js` lo retira si alguna vez le
 cambia el `src` a una de esas imágenes.
+
+# Assets dentro del tema (4.50)
+
+Hasta la 4.49 solo viajaba en el tema la foto de portada de cada página; el
+resto salía de GitHub Pages (caché de 10 minutos, fuera del dominio del
+cliente). Desde la 4.50 `build-exact.py` copia a `wfs-site/assets/` **todo lo
+que el sitio referencia** y lo lista en `assets-local.json`:
+
+- cada archivo citado en los componentes compilados, el HTML prerenderizado,
+  `page-pay.php` y el manifiesto;
+- las carpetas cuyo nombre de archivo se completa en el navegador
+  (`specs/`, `profiles/`, `gates/tinted/`): se copian enteras;
+- lo que piden las plantillas PHP (`ASSETS_PHP`: favicon y foto del blog).
+
+Cómo llega cada URL al dominio del sitio:
+
+| Dónde | Quién la resuelve |
+|---|---|
+| HTML prerenderizado y página de pago | `wfs_localize_html()` (PHP, al servir) |
+| Componentes compilados (`components/*.js`, `apps/*.js`) | el build cambia cada URL por `__wfsA + "ruta"`; `__wfsA` es `window.WFS_A`, que escriben `index.php` y `parts/blog-foot.php` |
+| Plantillas PHP | `wfs_asset_url( 'ruta' )` |
+
+El build avisa de cuántas rutas quedaron apuntando al preview
+(`siguen en el preview: 1`). Esa única excepción es deliberada
+(`ASSETS_FUERA`): el vídeo del curso interno pesa 38 MB y no cabe en un zip de
+tema; sigue saliendo de `WFS_ASSETS`, que se puede apuntar a otro alojamiento
+desde `wp-config.php`. Si el número sube, un componente está armando una ruta
+de una forma que el build no reconoce: mirar el aviso que imprime.
+
+Para un asset nuevo no hay que hacer nada: basta con referenciarlo como
+`assets/...` en el componente y reconstruir. El zip ronda los 49 MB; si
+WordPress rechazara la subida por tamaño, se sube la carpeta por SFTP a
+`wp-content/themes/wfs-site/`.
+
+# Vídeos de fondo de la home
+
+`useBgVideo` (en `components/shared.jsx`) es el único sitio que arranca los
+dos vídeos de la home:
+
+- no descarga nada hasta que la página termina de cargar (portada) o hasta que
+  el bloque está cerca de verse ("About");
+- con `prefers-reduced-motion: reduce` o "ahorro de datos" no arranca: queda el
+  póster y el botón pasa a "Play";
+- `data-src-m` + `data-m` eligen la copia ligera (`*-m.mp4`): `portrait` =
+  caja vertical, o un ancho máximo en px;
+- `WfsVideoToggle` es el botón de pausa (WCAG 2.2.2).
+
+La cinta de productos y la de logos tampoco se mueven solas con "reducir
+movimiento" (`styles.css` y `ProductMarquee`).

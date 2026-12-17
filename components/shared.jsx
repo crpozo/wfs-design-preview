@@ -176,6 +176,110 @@ const wfsWhenSettled = (cb, wait) => {
 };
 window.wfsWhenSettled = wfsWhenSettled;
 
+/* Que archivo le toca a un video de fondo. data-src es el normal y data-src-m
+   la copia ligera para movil; data-m dice cuando vale la ligera: "portrait"
+   (la caja es vertical: la copia es el mismo video recortado al centro, que es
+   justo la parte que una caja vertical deja ver) o un ancho maximo de la caja
+   en px. Sin medidas todavia, el normal. */
+const wfsVideoSrc = (v) => {
+  const d = v.dataset;
+  if (!d.srcM || !d.m) return d.src;
+  const w = v.clientWidth, h = v.clientHeight;
+  if (!w || !h) return d.src;
+  const small = d.m === 'portrait' ? (w / h <= 0.75) : (w <= parseInt(d.m, 10));
+  return small ? d.srcM : d.src;
+};
+window.wfsVideoSrc = wfsVideoSrc;
+
+/* Videos de fondo que se reproducen solos (portada y "About" de la home).
+   - No se piden al abrir la pagina: arrancan con wfsWhenSettled y, con
+     `near`, solo cuando la seccion esta a punto de verse.
+   - Con "reducir movimiento" en el sistema o "ahorro de datos" en el
+     navegador se quedan en el poster, sin descargar nada.
+   - Devuelve [paused, toggle] para el boton de pausa (WfsVideoToggle): un
+     video que se mueve solo mas de 5 segundos tiene que poder pararse
+     (WCAG 2.2.2). Si el visitante lo para, no se vuelve a arrancar solo. */
+const useBgVideo = (ref, near) => {
+  const [paused, setPaused] = React.useState(false);
+  const st = React.useRef({ paused: false, start: null });
+  React.useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    const s = st.current;
+    const tryPlay = () => { if (s.paused) return; const p = v.play(); if (p) p.catch(() => {}); };
+    let started = false;
+    const start = () => {
+      if (s.paused) return;
+      if (!started) {
+        started = true;
+        if (!v.src) { v.src = wfsVideoSrc(v); }
+        v.addEventListener('loadeddata', tryPlay);
+        v.addEventListener('pause', tryPlay);
+      }
+      tryPlay();
+    };
+    s.start = start;
+    const off = () => {
+      v.removeEventListener('loadeddata', tryPlay);
+      v.removeEventListener('pause', tryPlay);
+    };
+
+    const still = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      || !!(navigator.connection || {}).saveData;
+    if (still) { s.paused = true; setPaused(true); return off; }
+
+    if (!near) {
+      const cancel = wfsWhenSettled(start);
+      return () => { cancel(); off(); };
+    }
+    // Se comprueba con la posicion en pantalla y no con IntersectionObserver:
+    // el observador no llega a dispararse en algunos contextos (pestanas en
+    // segundo plano, paneles embebidos) y el video se quedaria sin cargar.
+    const isNear = () => {
+      const r = v.getBoundingClientRect();
+      return r.top < window.innerHeight + 400 && r.bottom > -400;
+    };
+    let timer = null;
+    const stop = () => {
+      window.removeEventListener('scroll', check);
+      window.removeEventListener('resize', check);
+      clearInterval(timer);
+    };
+    const check = () => { if (isNear()) { start(); stop(); } };
+    const cancel = wfsWhenSettled(() => {
+      timer = setInterval(check, 400);
+      window.addEventListener('scroll', check, { passive: true });
+      window.addEventListener('resize', check);
+      check();
+    });
+    return () => { cancel(); stop(); off(); };
+  }, []);
+  const toggle = () => {
+    const v = ref.current, s = st.current;
+    if (!v) return;
+    s.paused = !s.paused;
+    setPaused(s.paused);
+    if (s.paused) { v.pause(); } else if (s.start) { s.start(); }
+  };
+  return [paused, toggle];
+};
+window.useBgVideo = useBgVideo;
+
+const WfsVideoToggle = ({ paused, onToggle, style }) => {
+  const t = useT();
+  return (
+    <button type="button" className="wfs-vtoggle" onClick={onToggle} style={style}
+      aria-label={paused ? t('Play background video', 'Reproducir el video de fondo') : t('Pause background video', 'Pausar el video de fondo')}>
+      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+        {paused
+          ? <path d="M3 1.5 10.5 6 3 10.5z" fill="currentColor"/>
+          : <path d="M2.5 1.5H5v9H2.5zM7 1.5h2.5v9H7z" fill="currentColor"/>}
+      </svg>
+    </button>
+  );
+};
+window.WfsVideoToggle = WfsVideoToggle;
+
 /* ───── Global Language (EN / ES) ───── */
 const __WFS_LANG_KEY = 'wfs:lang';
 const __WFS_LANG_EVENT = 'wfs:lang-change';

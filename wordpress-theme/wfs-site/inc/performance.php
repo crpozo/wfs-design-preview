@@ -67,11 +67,31 @@ function wfs_prerendered( $name ) {
 	);
 	if ( is_string( $out ) ) { $html = $out; }
 
-	$base = rtrim( WFS_ASSETS, '/' ) . '/';
-	foreach ( wfs_local_assets() as $rel => $url ) {
-		$html = str_replace( $base . $rel, $url, $html );
-	}
-	return $html;
+	return wfs_localize_html( $html );
+}
+
+/**
+ * Cambia, dentro de un HTML, la URL de cada asset que viaja en el tema por su
+ * URL en este dominio. El build escribe el HTML con la direccion del preview
+ * porque no sabe en que dominio se instalara; aqui se resuelve al servir.
+ *
+ * Una sola pasada con el mapa a mano: hasta la 4.49 era un str_replace por
+ * asset, que con 300 archivos son 300 recorridos de un HTML de 200 KB.
+ * Tambien sirve de filtro de salida (ob_start) para la pagina de pago.
+ */
+function wfs_localize_html( $html ) {
+	if ( ! is_string( $html ) || '' === $html ) { return $html; }
+	$local = wfs_local_assets();
+	$base  = rtrim( WFS_ASSETS, '/' ) . '/';
+	if ( ! $local || false === strpos( $html, $base ) ) { return $html; }
+	$out = preg_replace_callback(
+		'~' . preg_quote( $base, '~' ) . '([A-Za-z0-9_./%-]+)~',
+		function ( $m ) use ( $local ) {
+			return isset( $local[ $m[1] ] ) ? $local[ $m[1] ] : $m[0];
+		},
+		$html
+	);
+	return is_string( $out ) ? $out : $html;
 }
 
 /**

@@ -77,26 +77,10 @@ const Hero = () => {
   // poster es su primer fotograma. Pedirlo al abrir le quitaba ancho de banda
   // al contenido (LCP de 10 s en movil, PageSpeed dic 2026). Ahora se pide en
   // la primera interaccion o unos segundos despues de terminar la carga, y a
-  // partir de ahi se mantiene reproduciendo. Con "ahorro de datos" activo en
-  // el navegador se queda el poster.
-  React.useEffect(() => {
-    const v = videoRef.current;
-    if (!v) return;
-    const conn = navigator.connection || {};
-    if (conn.saveData) return;
-    const tryPlay = () => { const p = v.play(); if (p) p.catch(() => {}); };
-    const cancel = wfsWhenSettled(() => {
-      if (!v.src) { v.src = v.dataset.src; }
-      v.addEventListener('loadeddata', tryPlay);
-      v.addEventListener('pause', tryPlay);
-      tryPlay();
-    });
-    return () => {
-      cancel();
-      v.removeEventListener('loadeddata', tryPlay);
-      v.removeEventListener('pause', tryPlay);
-    };
-  }, []);
+  // partir de ahi se mantiene reproduciendo. Con "ahorro de datos" o "reducir
+  // movimiento" se queda el poster. En una pantalla vertical (movil) se pide
+  // la copia recortada al centro, 1,3 MB en vez de 3,1. Ver useBgVideo.
+  const [videoPaused, toggleVideo] = useBgVideo(videoRef);
 
   return (
     <section className="wfs-hero" style={{
@@ -106,12 +90,15 @@ const Hero = () => {
       <video
         ref={videoRef}
         data-src="assets/second-video.mp4?v=279"
+        data-src-m="assets/second-video-m.mp4?v=1"
+        data-m="portrait"
         poster="assets/second-video-poster.jpg?v=245"
         muted loop playsInline preload="none"
         aria-hidden="true"
         style={{
           position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center', zIndex: 0, }}
       />
+      <WfsVideoToggle paused={videoPaused} onToggle={toggleVideo} style={{ top: 16, right: 16 }} />
       {/* Dark scrim, strong on left, lighter on right */}
       <div style={{
         position: 'absolute', inset: 0, zIndex: 1, background: 'linear-gradient(95deg, rgba(38, 49, 102,0.82) 0%, rgba(38, 49, 102,0.66) 38%, rgba(38, 49, 102,0.38) 68%, rgba(38, 49, 102,0.22) 100%)', }}/>

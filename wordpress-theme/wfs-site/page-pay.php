@@ -3,7 +3,9 @@
  * Template Name: WFS Pay
  * La pagina /pay del mostrador (NFC/QR). Documento completo a proposito:
  * sin cabecera ni pie del tema, tiene que abrir al instante en un movil.
+ * Los assets que viajan en el tema se sirven desde este dominio (wfs_localize_html).
  */
+if ( function_exists( 'wfs_localize_html' ) ) { ob_start( 'wfs_localize_html' ); }
 ?><!DOCTYPE html>
 <html lang="en">
 <head>

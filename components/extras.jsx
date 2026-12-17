@@ -343,49 +343,9 @@ const AboutIntro = () => {
   // Este video pesa mucho y queda bajo el pliegue: descargarlo al abrir la
   // pagina retrasaba la carga entera. Se deja el poster visible y solo se
   // pide el archivo cuando la seccion esta a punto de verse. A partir de ahi
-  // se mantiene reproduciendo aunque `canplay` se adelante a React.
-  React.useEffect(() => {
-    const v = videoRef.current;
-    if (!v) return;
-    const tryPlay = () => { const p = v.play(); if (p) p.catch(() => {}); };
-    let started = false;
-    const start = () => {
-      if (started) return;
-      started = true;
-      if (!v.src) { v.src = v.dataset.src; }
-      v.addEventListener('loadeddata', tryPlay);
-      v.addEventListener('pause', tryPlay);
-      tryPlay();
-    };
-
-    // Se comprueba con la posicion en pantalla y no con IntersectionObserver:
-    // el observador no llega a dispararse en algunos contextos (pestanas en
-    // segundo plano, paneles embebidos) y el video se quedaria sin cargar.
-    const near = () => {
-      const r = v.getBoundingClientRect();
-      return r.top < window.innerHeight + 400 && r.bottom > -400;
-    };
-    const check = () => { if (near()) { start(); stop(); } };
-    const stop = () => {
-      window.removeEventListener('scroll', check);
-      window.removeEventListener('resize', check);
-      clearInterval(timer);
-    };
-    let timer = null;
-    const cancel = wfsWhenSettled(() => {
-      timer = setInterval(check, 400);
-      window.addEventListener('scroll', check, { passive: true });
-      window.addEventListener('resize', check);
-      check();
-    });
-
-    return () => {
-      cancel();
-      stop();
-      v.removeEventListener('loadeddata', tryPlay);
-      v.removeEventListener('pause', tryPlay);
-    };
-  }, []);
+  // se mantiene reproduciendo aunque `canplay` se adelante a React. En un
+  // movil se pide la copia de 768 px (1,9 MB en vez de 3,7). Ver useBgVideo.
+  const [videoPaused, toggleVideo] = useBgVideo(videoRef, true);
   return (
     <section style={{ background: 'var(--white)', padding: '120px 0' }}>
       <div className="container" style={{
@@ -399,6 +359,8 @@ const AboutIntro = () => {
           <video
             ref={videoRef}
             data-src="assets/first-video.mp4?v=279"
+            data-src-m="assets/first-video-m.mp4?v=1"
+            data-m="480"
             poster="assets/first-video-poster.jpg?v=247"
             muted
             loop
@@ -408,6 +370,7 @@ const AboutIntro = () => {
             style={{
               position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block', }}
           />
+          <WfsVideoToggle paused={videoPaused} onToggle={toggleVideo} style={{ right: 12, bottom: 12 }} />
         </div>
 
         {/* Copy */}

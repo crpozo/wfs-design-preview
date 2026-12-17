@@ -78,7 +78,9 @@ pagohtml = re.sub(r"(['\"])assets/", r"\1" + ASSET_BASE + "/", pagohtml)
 (OUT / "page-pay.php").write_text(
     "<?php\n/**\n * Template Name: WFS Pay\n * La pagina /pay del mostrador (NFC/QR)."
     " Documento completo a proposito:\n * sin cabecera ni pie del tema, tiene que abrir"
-    " al instante en un movil.\n */\n?>" + pagohtml)
+    " al instante en un movil.\n * Los assets que viajan en el tema se sirven desde"
+    " este dominio (wfs_localize_html).\n */\n"
+    "if ( function_exists( 'wfs_localize_html' ) ) { ob_start( 'wfs_localize_html' ); }\n?>" + pagohtml)
 
 # ---------------------------------------------------------------- css
 css = (SRC / "styles.css").read_text()
@@ -171,6 +173,86 @@ def transpile(path):
         path.unlink()
     return out
 
+# ------------------------------------------------- literales de texto de un JS
+# Para cambiar la URL de un asset dentro de un JS ya compilado hay que saber
+# en que literal vive: no es lo mismo "https://.../x.png" a secas que esa URL
+# metida en un trozo de HTML ('<img src="https://.../x.png">'), donde las
+# comillas que la rodean no son de JavaScript. Este recorrido devuelve cada
+# literal con su comilla. No es un parser completo: distingue textos,
+# plantillas, comentarios y expresiones regulares, que es lo que hace falta.
+# Lo que salga de aqui se valida despues con `node --check`.
+_ANTES_DE_REGEX = set("(,=:[!&|?{};+-*%<>~^")
+_PALABRA_ANTES_DE_REGEX = {"return", "typeof", "case", "in", "of", "delete", "void", "throw",
+                           "new", "do", "else", "instanceof", "yield", "await"}
+
+def js_literales(src):
+    """[(inicio, fin, comilla)] del CONTENIDO de cada literal, sin sus comillas.
+    comilla es ' o " y, para cada tramo de texto de una plantilla, `."""
+    out, n, i = [], len(src), 0
+    prev, word, pila = "", "", []
+
+    def plantilla(i):
+        ini = i
+        while i < n:
+            c = src[i]
+            if c == "\\":
+                i += 2; continue
+            if c == "`":
+                out.append((ini, i, "`")); return i + 1, False
+            if c == "$" and src[i + 1:i + 2] == "{":
+                out.append((ini, i, "`")); return i + 2, True
+            i += 1
+        return n, False
+
+    while i < n:
+        c = src[i]
+        if c in " \t\r\n":
+            i += 1; continue
+        if c == "/" and src[i + 1:i + 2] == "/":
+            j = src.find("\n", i); i = n if j < 0 else j; continue
+        if c == "/" and src[i + 1:i + 2] == "*":
+            j = src.find("*/", i + 2); i = n if j < 0 else j + 2; continue
+        if c in "\"'":
+            j = i + 1
+            while j < n and src[j] != c:
+                j += 2 if src[j] == "\\" else 1
+            out.append((i + 1, j, c)); i = j + 1; prev, word = "a", ""; continue
+        if c == "`" or (c == "}" and pila and pila[-1] == 0):
+            if c == "}":
+                pila.pop()
+            i, abre = plantilla(i + 1)
+            if abre:
+                pila.append(0); prev, word = "(", ""
+            else:
+                prev, word = "a", ""
+            continue
+        if c in "{}" and pila:
+            pila[-1] += 1 if c == "{" else -1
+        if c == "/" and (prev == "" or prev in _ANTES_DE_REGEX or word in _PALABRA_ANTES_DE_REGEX):
+            j, clase = i + 1, False
+            while j < n and src[j] != "\n":
+                d = src[j]
+                if d == "\\":
+                    j += 2; continue
+                if d == "[":
+                    clase = True
+                elif d == "]":
+                    clase = False
+                elif d == "/" and not clase:
+                    break
+                j += 1
+            i = j + 1
+            while i < n and src[i].isalpha():
+                i += 1
+            prev, word = "a", ""; continue
+        if c.isalnum() or c in "_$":
+            j = i
+            while j < n and (src[j].isalnum() or src[j] in "_$"):
+                j += 1
+            word, prev, i = src[i:j], "a", j; continue
+        prev, word, i = c, "", i + 1
+    return out
+
 try:
     for f in sorted((OUT / "components").glob("*.jsx")):
         transpile(f)
@@ -190,24 +272,43 @@ try:
         pages = json.loads((OUT / "apps" / "manifest.json").read_text())
     except (subprocess.CalledProcessError, FileNotFoundError) as err:
         print(f"  ! sin prerender ({err}), las paginas se dibujaran en el navegador")
-    # ------------------------------------------------- imagen principal en el tema
-    # La imagen del primer pantallazo de cada pagina (el LCP) viaja dentro del
-    # tema: asi sale del mismo dominio que el HTML, por la conexion que ya
-    # esta abierta, en vez de esperar a conectar con el servidor del preview.
-    # El resto de imagenes sigue saliendo de alli. wfs_local_assets() lee esta
-    # lista y tanto PHP (HTML prerenderizado) como wfs-links.js cambian la URL.
+    # ------------------------------------------------- todos los assets en el tema
+    # Hasta la 4.49 solo viajaba en el tema la imagen del primer pantallazo y
+    # el resto salia de GitHub Pages (el preview), con cache de 10 minutos y
+    # fuera del control de WFS. Desde la 4.50 viaja todo lo que el sitio
+    # referencia: sale del mismo dominio que el HTML y con la cache de un ano
+    # que el hosting da a los archivos del tema. Se copia:
+    #   - cada archivo citado en los componentes compilados, el HTML
+    #     prerenderizado, la pagina de pago y el manifiesto;
+    #   - las carpetas que el codigo completa con un nombre calculado
+    #     ("assets/profiles/" + color + ".jpg"): se detectan porque lo citado
+    #     no es un archivo sino el principio de varios;
+    #   - lo que piden las plantillas PHP (ASSETS_PHP).
+    # Queda fuera ASSETS_FUERA: el video del curso interno pesa 38 MB y no cabe
+    # en un zip de tema; sigue saliendo de WFS_ASSETS (ver functions.php).
+    ASSETS_PHP   = ("favicon.svg", "hero-warehouse.webp")
+    ASSETS_FUERA = ("training/wfs-training-tutorial.mp4",)
+    RE_ASSET = re.compile(re.escape(ASSET_BASE) + r"/([A-Za-z0-9_./%-]*)")
+    JS_DEL_TEMA = sorted(list((OUT / "components").glob("*.js")) + list((OUT / "apps").glob("*.js")))
+    EN_ORIGEN = sorted(
+        str(f.relative_to(SRC / "assets")).replace("\\", "/")
+        for f in (SRC / "assets").rglob("*") if f.is_file() and not f.name.startswith("."))
+    citados = set(ASSETS_PHP)
+    for f in JS_DEL_TEMA + sorted((OUT / "prerender").glob("*.html")) + [OUT / "page-pay.php", OUT / "apps" / "manifest.json"]:
+        if f.is_file():
+            citados.update(RE_ASSET.findall(f.read_text(errors="ignore")))
     copiadas = 0
-    for page in pages.values():
-        hero = page.get("hero", "")
-        if not hero.startswith(ASSET_BASE + "/"):
+    for cita in sorted(citados):
+        if not cita:
+            print("  ! un componente arma la ruta de un asset desde la raiz de assets/: ese no viaja en el tema")
             continue
-        rel = hero[len(ASSET_BASE) + 1:].split("?")[0]
-        origen = SRC / "assets" / rel
-        if origen.is_file():
+        for rel in ([cita] if cita in EN_ORIGEN else [r for r in EN_ORIGEN if r.startswith(cita)]):
+            if rel in ASSETS_FUERA:
+                continue
             destino = OUT / "assets" / rel
-            destino.parent.mkdir(parents=True, exist_ok=True)
             if not destino.exists():
-                shutil.copy2(origen, destino); copiadas += 1
+                destino.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(SRC / "assets" / rel, destino); copiadas += 1
     # ---------------------------------------------- portada ligera para movil
     # La foto de portada mide entre 1100 y 1600 px de ancho, que es lo que
     # necesita un escritorio o un movil de pantalla muy densa. A un movil
@@ -286,18 +387,61 @@ try:
     # Clases de styles.css que tambien dan a la imagen la caja completa de su
     # contenedor (position absolute, inset 0, width y height al 100 %).
     CAJA_COMPLETA = ("wfs-msys__img", "wfs-areas-cta__bg")
-    def _tarjeta(m):
-        tag = m.group(0)
+    def _de_tarjeta(tag):
+        """(fuente, src) si el <img> es lazy, va a caja completa, sale de los
+        assets y todavia no lleva srcset; si no, None."""
         estilo = re.search(r'\sstyle="([^"]*)"', tag)
         clase = re.search(r'\sclass="([^"]*)"', tag)
         fuente = re.search(r'\ssrc="([^"]+)"', tag)
         a_caja = (estilo and "width: 100%" in estilo.group(1) and "height: 100%" in estilo.group(1)) or (
             clase and any(c in CAJA_COMPLETA for c in clase.group(1).split()))
         if " srcset=" in tag or 'loading="lazy"' not in tag or not fuente or not a_caja:
-            return tag
+            return None
         src = html.unescape(fuente.group(1))
-        if not src.startswith(ASSET_BASE + "/"):
+        return (fuente, src) if src.startswith(ASSET_BASE + "/") else None
+    # Las fotos de obra (1600 x 1200, de 200 a 490 KB) no son portada de nada,
+    # pero salen en galerias y tarjetas de 170 a 400 px en media docena de
+    # paginas: en un movil se bajaban enteras. Desde la 4.50 tambien tienen
+    # variante de 750 y, las de mas de 250 KB, de 1100. Se limita a las que
+    # pesan (PESO_MINIMO): por debajo el ahorro no paga el archivo extra.
+    PESO_MINIMO, PESO_1100 = 90 * 1024, 250 * 1024
+    if Image is not None:
+        pedidas = set()
+        for slug in pages:
+            pre = OUT / "prerender" / f"{slug}.html"
+            if pre.is_file():
+                for tag in re.findall(r"<img\b[^>]*>", pre.read_text()):
+                    dato = _de_tarjeta(tag)
+                    if dato:
+                        pedidas.add(dato[1][len(ASSET_BASE) + 1:].split("?")[0])
+        for rel in sorted(pedidas - set(hechas)):
+            completa = OUT / "assets" / rel
+            if not completa.is_file() or completa.suffix.lower() not in (".webp", ".jpg", ".jpeg", ".png"):
+                continue
+            peso = completa.stat().st_size
+            if peso < PESO_MINIMO:
+                continue
+            variantes = []
+            with Image.open(completa) as im:
+                ancho, alto = im.size
+                for w, calidad in ((750, 72), (1100, 72)):
+                    if w > ancho * 0.8 or (w == 1100 and peso < PESO_1100):
+                        continue
+                    vrel = f"{rel.rsplit('.', 1)[0]}-{w}.webp"
+                    destino = OUT / "assets" / vrel
+                    im.convert("RGB").resize((w, round(alto * w / ancho)), Image.LANCZOS).save(
+                        destino, "WEBP", quality=calidad, method=6)
+                    if destino.stat().st_size < peso * 0.85:
+                        variantes.append((vrel, w)); ligeras += 1
+                    else:
+                        destino.unlink()
+            hechas[rel] = (variantes, ancho)
+    def _tarjeta(m):
+        tag = m.group(0)
+        dato = _de_tarjeta(tag)
+        if not dato:
             return tag
+        fuente, src = dato
         variantes, ancho = hechas.get(src[len(ASSET_BASE) + 1:].split("?")[0], ((), 0))
         if not variantes:
             return tag
@@ -325,7 +469,86 @@ try:
         for f in (OUT / "assets").rglob("*") if f.is_file()
     )
     (OUT / "assets-local.json").write_text(json.dumps(LOCAL, indent=2))
-    print(f"  imagenes principales dentro del tema: {copiadas}   variantes ligeras: {ligeras}")
+    # --------------------------------------------- las rutas, dentro del JS
+    # Los componentes compilados llevan escrita la URL del preview en cada
+    # ruta de asset. Si se dejara asi, cada imagen que React crea en el
+    # navegador (un carrusel, una pestana, la pagina en espanol) se pediria a
+    # GitHub Pages. Cada URL de un asset que viaja en el tema pasa a ser
+    # __wfsA + "ruta", donde __wfsA es la carpeta assets/ del tema en el
+    # dominio que sea (window.WFS_A, que escribe index.php). Va con la URL del
+    # preview de reserva, por si una pagina guardada en cache por una version
+    # anterior del tema carga este JS sin haber definido WFS_A.
+    # El HTML prerenderizado y el manifiesto conservan la URL del preview: la
+    # cambia PHP al servir (wfs_localize_html), que es quien sabe el dominio.
+    locales = set(LOCAL)
+    def _viaja(rel, hasta_el_final):
+        if rel in locales:
+            return True
+        # El principio de un nombre que se completa en el navegador
+        # ("profiles/" + color + ".jpg"): vale si todo lo que empieza asi viaja.
+        return bool(hasta_el_final and rel and any(l.startswith(rel) for l in locales)
+                    and not any(x.startswith(rel) for x in ASSETS_FUERA))
+    def _rutas_al_tema(src):
+        """Devuelve (nuevo, cambiadas, pendientes)."""
+        tramos, cambiadas, cubierto = [], 0, 0
+        for ini, fin, q in js_literales(src):
+            texto = src[ini:fin]
+            # Un texto entre comillas no puede ocupar dos lineas. Si sale uno,
+            # el recorrido ha perdido el paso y nada de lo que diga es fiable.
+            if q != "`" and "\n" in texto:
+                return src, 0, -1
+            if ASSET_BASE not in texto:
+                continue
+            cubierto += texto.count(ASSET_BASE)
+            hechas_aqui = 0
+            def _una(m):
+                nonlocal hechas_aqui
+                if not _viaja(m.group(1), m.end() == len(texto)):
+                    return m.group(0)
+                hechas_aqui += 1
+                return ("${__wfsA}" if q == "`" else q + "+__wfsA+" + q) + m.group(1)
+            nuevo = RE_ASSET.sub(_una, texto)
+            if not hechas_aqui:
+                continue
+            if q == "`":
+                tramos.append((ini, fin, nuevo))
+            else:
+                # Clave de objeto ({"https://...": 1}): ahi no cabe una expresion.
+                antes, despues = src[:ini - 1].rstrip()[-1:], src[fin + 1:].lstrip()[:1]
+                if despues == ":" and antes in ("{", ","):
+                    continue
+                entero = q + nuevo + q
+                if entero.startswith(q + q + "+"):
+                    entero = entero[3:]
+                tramos.append((ini - 1, fin + 1, "(" + entero + ")"))
+            cambiadas += hechas_aqui
+        for ini, fin, nuevo in reversed(tramos):
+            src = src[:ini] + nuevo + src[fin:]
+        return src, cambiadas, cubierto
+    DECL = 'var __wfsA=window.WFS_A||"' + ASSET_BASE + '/";'
+    rutas = quedan = 0
+    for f in JS_DEL_TEMA:
+        original = f.read_text()
+        if ASSET_BASE not in original:
+            continue
+        nuevo, n, cubierto = _rutas_al_tema(original)
+        if cubierto != original.count(ASSET_BASE):
+            print(f"  ! {f.name}: hay rutas de assets fuera de un literal de texto; se deja como estaba")
+            quedan += original.count(ASSET_BASE); continue
+        if not n:
+            quedan += original.count(ASSET_BASE); continue
+        nuevo = ("(function(){" + DECL + nuevo[len("(function(){"):]) if nuevo.startswith("(function(){") else DECL + "\n" + nuevo
+        f.write_text(nuevo)
+        try:
+            subprocess.run(["node", "--check", str(f)], check=True, capture_output=True)
+        except (subprocess.CalledProcessError, FileNotFoundError) as err:
+            f.write_text(original)
+            print(f"  ! {f.name}: el JS reescrito no pasa `node --check` ({err}); se deja como estaba")
+            quedan += original.count(ASSET_BASE); continue
+        rutas += n
+        quedan += nuevo.count(ASSET_BASE) - 1          # la de reserva no cuenta
+    print(f"  assets copiados al tema: {copiadas}   variantes ligeras: {ligeras}   total: {len(LOCAL)}")
+    print(f"  rutas de assets en el JS apuntando al tema: {rutas}   siguen en el preview: {quedan}")
 except (subprocess.CalledProcessError, FileNotFoundError) as err:
     print(f"  ! sin esbuild ({err}), el tema cargara Babel en el navegador")
 print(f"  paginas: {len(pages)}   componentes: {len(list((OUT/'components').glob('*.jsx')))}")

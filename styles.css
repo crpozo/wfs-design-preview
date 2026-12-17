@@ -1993,3 +1993,27 @@ article[style*="background: var(--ink)"], article[style*="background: rgb(38, 49
     justify-content: center;
   }
 }
+
+/* Boton de pausa de los videos de fondo (portada y "About"). Un video que se
+   mueve solo mas de 5 segundos tiene que poder pararse (WCAG 2.2.2). Va en una
+   esquina sin texto, discreto, con los colores de la marca. La posicion la da
+   cada componente por style. */
+.wfs-vtoggle {
+  position: absolute; z-index: 3;
+  width: 40px; height: 40px; padding: 0; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #fff; background: rgba(38, 49, 102, .55);
+  border: 1px solid rgba(255, 255, 255, .5);
+  cursor: pointer; transition: background .15s ease;
+}
+.wfs-vtoggle:hover { background: rgba(38, 49, 102, .9); }
+.wfs-vtoggle:focus-visible { outline: 2px solid #A8C5FF; outline-offset: 2px; }
+
+/* Quien pide "reducir movimiento" en su sistema: la cinta de logos queda
+   quieta y se recorre a mano, y la tarjeta activa no late. Los videos de
+   fondo se quedan en su primer fotograma (useBgVideo, en shared.jsx). */
+@media (prefers-reduced-motion: reduce) {
+  .wfs-marquee { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+  .wfs-marquee__track { animation: none; }
+  .fence-card.is-active { animation: none; }
+}

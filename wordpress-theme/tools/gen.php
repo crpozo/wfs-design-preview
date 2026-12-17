@@ -64,6 +64,8 @@ function home_url($p=''){ return $p ? 'blog.html' : 'Homepage.html'; }
 function wp_parse_url($u,$c=-1){ return parse_url($u,$c); }
 function wfs_pages(){ return []; }
 function wfs_local_assets(){ return []; }
+function wfs_assets_dir_url(){ return WFS_ASSETS . '/'; }
+function wfs_asset_url($rel){ return WFS_ASSETS . '/' . $rel; }
 function wfs_link_map(){ return []; }
 /* Se sobrescriben por filtro en vez de redeclarar: blog.php ya las define. */
 require $GLOBALS['SRC'] . '/inc/blog.php';

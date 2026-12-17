@@ -10,7 +10,7 @@ global $wp_query;
 ?>
 
 <section class="wfs-hero wfs-hero--slim">
-  <img class="wfs-hero__img" src="<?php echo esc_url( WFS_ASSETS . '/hero-warehouse.webp' ); ?>" alt="" aria-hidden="true" />
+  <img class="wfs-hero__img" src="<?php echo esc_url( wfs_asset_url( 'hero-warehouse.webp' ) ); ?>" alt="" aria-hidden="true" />
   <div class="wfs-hero__scrim" aria-hidden="true"></div>
   <div class="container wfs-hero__inner">
     <span class="wfs-hero__eyebrow"><i aria-hidden="true"></i>Blog · Search</span>

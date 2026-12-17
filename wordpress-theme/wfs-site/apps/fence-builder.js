@@ -1,3 +1,4 @@
+var __wfsA=window.WFS_A||"https://crpozo.github.io/wfs-design-preview/assets/";
 /* Configurador paso a paso, para cercas y para portones.
    Todo lo que ofrece sale de lo que existe de verdad: las imagenes de
    assets/profiles y assets/, y las fichas tecnicas de assets/specs. Cuando una
@@ -87,11 +88,11 @@
 
   /* ── Tipos de porton ─────────────────────────────────────────────────── */
   var GATES = [
-    { id: 'single',     label: 'Single Swing',   img: 'https://crpozo.github.io/wfs-design-preview/assets/gate-single-swing.jpg', sub: 'Walk and entry gates' },
-    { id: 'double',     label: 'Double Swing',   img: 'https://crpozo.github.io/wfs-design-preview/assets/gate-double.jpg',       sub: 'Driveways and wide openings' },
-    { id: 'sliding',    label: 'Sliding',        img: 'https://crpozo.github.io/wfs-design-preview/assets/gate-sliding.jpg',      sub: 'Track-mounted, tight driveways' },
-    { id: 'cantilever', label: 'Cantilever',     img: 'https://crpozo.github.io/wfs-design-preview/assets/gate-cantilever.jpg',   sub: 'No ground track, up to 30 ft' },
-    { id: 'rolling',    label: 'Rolling',        img: 'https://crpozo.github.io/wfs-design-preview/assets/gate-rolling.jpg',      sub: 'Rubber wheels, uneven ground' }
+    { id: 'single',     label: 'Single Swing',   img: (__wfsA+'gate-single-swing.jpg'), sub: 'Walk and entry gates' },
+    { id: 'double',     label: 'Double Swing',   img: (__wfsA+'gate-double.jpg'),       sub: 'Driveways and wide openings' },
+    { id: 'sliding',    label: 'Sliding',        img: (__wfsA+'gate-sliding.jpg'),      sub: 'Track-mounted, tight driveways' },
+    { id: 'cantilever', label: 'Cantilever',     img: (__wfsA+'gate-cantilever.jpg'),   sub: 'No ground track, up to 30 ft' },
+    { id: 'rolling',    label: 'Rolling',        img: (__wfsA+'gate-rolling.jpg'),      sub: 'Rubber wheels, uneven ground' }
   ];
 
 
@@ -128,31 +129,31 @@
      del material que les toca y no como comodin de todos. */
   var PORTONES = {
     aluminum: {
-      def: 'https://crpozo.github.io/wfs-design-preview/assets/projects/alum-4-rail-smooth-bottom-custom-gate-black.jpg'
+      def: (__wfsA+'projects/alum-4-rail-smooth-bottom-custom-gate-black.jpg')
     },
     'chain-link': {
-      'sliding|Galvanized':          'https://crpozo.github.io/wfs-design-preview/assets/gate-sliding.jpg',
-      'rolling|Galvanized':          'https://crpozo.github.io/wfs-design-preview/assets/gate-rolling.jpg',
-      'cantilever|Black PVC-coated': 'https://crpozo.github.io/wfs-design-preview/assets/gate-cantilever.jpg',
-      'Galvanized':                  'https://crpozo.github.io/wfs-design-preview/assets/projects/cl-swing-gate-galv-4.jpg',
-      'Black PVC-coated':            'https://crpozo.github.io/wfs-design-preview/assets/projects/cl-gate-black.jpg',
-      single:     'https://crpozo.github.io/wfs-design-preview/assets/gate-single-swing.jpg',
-      sliding:    'https://crpozo.github.io/wfs-design-preview/assets/gate-sliding.jpg',
-      cantilever: 'https://crpozo.github.io/wfs-design-preview/assets/gate-cantilever.jpg',
-      rolling:    'https://crpozo.github.io/wfs-design-preview/assets/gate-rolling.jpg',
-      def:        'https://crpozo.github.io/wfs-design-preview/assets/projects/cl-gate-black.jpg'
+      'sliding|Galvanized':          (__wfsA+'gate-sliding.jpg'),
+      'rolling|Galvanized':          (__wfsA+'gate-rolling.jpg'),
+      'cantilever|Black PVC-coated': (__wfsA+'gate-cantilever.jpg'),
+      'Galvanized':                  (__wfsA+'projects/cl-swing-gate-galv-4.jpg'),
+      'Black PVC-coated':            (__wfsA+'projects/cl-gate-black.jpg'),
+      single:     (__wfsA+'gate-single-swing.jpg'),
+      sliding:    (__wfsA+'gate-sliding.jpg'),
+      cantilever: (__wfsA+'gate-cantilever.jpg'),
+      rolling:    (__wfsA+'gate-rolling.jpg'),
+      def:        (__wfsA+'projects/cl-gate-black.jpg')
     },
     vinyl: {
-      'cantilever|White': 'https://crpozo.github.io/wfs-design-preview/assets/projects/pvc-privacy-cantilever-gate-white.jpg',
-      'double|White':     'https://crpozo.github.io/wfs-design-preview/assets/projects/pvc-double-gate-white.jpg',
-      'White':            'https://crpozo.github.io/wfs-design-preview/assets/projects/pvc-privacy-gate-white.jpg',
-      'Tan':              'https://crpozo.github.io/wfs-design-preview/assets/projects/pvc-gate-sand.jpg',
-      def:                'https://crpozo.github.io/wfs-design-preview/assets/projects/pvc-privacy-gate-white.jpg'
+      'cantilever|White': (__wfsA+'projects/pvc-privacy-cantilever-gate-white.jpg'),
+      'double|White':     (__wfsA+'projects/pvc-double-gate-white.jpg'),
+      'White':            (__wfsA+'projects/pvc-privacy-gate-white.jpg'),
+      'Tan':              (__wfsA+'projects/pvc-gate-sand.jpg'),
+      def:                (__wfsA+'projects/pvc-privacy-gate-white.jpg')
     },
     /* DuraFence es tabla horizontal, igual que esta hoja. No hay foto propia
        de porton DuraFence; esta se le parece mucho mas que cualquier picket. */
-    metal:   { def: 'https://crpozo.github.io/wfs-design-preview/assets/projects/gate-single-matching-ecfence.webp' },
-    ecfence: { def: 'https://crpozo.github.io/wfs-design-preview/assets/projects/gate-single-matching-ecfence.webp' }
+    metal:   { def: (__wfsA+'projects/gate-single-matching-ecfence.webp') },
+    ecfence: { def: (__wfsA+'projects/gate-single-matching-ecfence.webp') }
   };
 
   /**
@@ -566,7 +567,7 @@
         var slug = COLOR_SLUG[s.color] || (s.mat === 'ecfence' && s.style ? s.style.toLowerCase() : null);
         var base = o.img.split('/').pop().replace(/\.(jpg|jpeg|png|webp)$/i, '');
         if (slug && TINTADO_PORTON[base + '-' + slug]) {
-          return 'https://crpozo.github.io/wfs-design-preview/assets/gates/tinted/' + base + '-' + slug + '.jpg';
+          return (__wfsA+'gates/tinted/') + base + '-' + slug + '.jpg';
         }
         return o.img;
       }
@@ -578,15 +579,15 @@
     if (st && s.color) {
       var slug = COLOR_SLUG[s.color];
       if (slug && TINTED[st.img + '-' + slug]) {
-        return 'https://crpozo.github.io/wfs-design-preview/assets/profiles/tinted/' + st.img + '-' + slug + '.jpg' + TINTED_V;
+        return (__wfsA+'profiles/tinted/') + st.img + '-' + slug + '.jpg' + TINTED_V;
       }
     }
-    if (st) { return 'https://crpozo.github.io/wfs-design-preview/assets/profiles/' + st.img + '.jpg'; }
+    if (st) { return (__wfsA+'profiles/') + st.img + '.jpg'; }
     /* Con material elegido pero sin perfil, se enseña ese material. Antes caia
        a la foto del tipo de porton, que es la misma para todos: al cambiar de
        vinilo a chain link la imagen no se movia. */
-    if (m()) { return 'https://crpozo.github.io/wfs-design-preview/assets/profiles/' + m().styles[0].img + '.jpg'; }
-    return 'https://crpozo.github.io/wfs-design-preview/assets/profiles/aluminum-2-rail-smooth.jpg';
+    if (m()) { return (__wfsA+'profiles/') + m().styles[0].img + '.jpg'; }
+    return (__wfsA+'profiles/aluminum-2-rail-smooth.jpg');
   }
 
   /** Las filas del resumen. Las usan el panel y la cabecera de la vista 3D. */
@@ -856,8 +857,8 @@
 
   function cuerpo(k) {
     if (k === 'product') {
-      return opt('product', 'fence', 'Fence run', 'Panels, posts and rails for a run', 'https://crpozo.github.io/wfs-design-preview/assets/profiles/aluminum-3-rail-rake.jpg') +
-             opt('product', 'gate',  'Gate',      'Single, double, sliding, cantilever or rolling', 'https://crpozo.github.io/wfs-design-preview/assets/gate-double.jpg');
+      return opt('product', 'fence', 'Fence run', 'Panels, posts and rails for a run', (__wfsA+'profiles/aluminum-3-rail-rake.jpg')) +
+             opt('product', 'gate',  'Gate',      'Single, double, sliding, cantilever or rolling', (__wfsA+'gate-double.jpg'));
     }
     if (k === 'gate') {
       return GATES.map(function (g) { return opt('gate', g.id, g.label, g.sub, g.img); }).join('');
@@ -876,12 +877,12 @@
            o sea dos opciones identicas. Aqui lo que hay que distinguir es el
            MATERIAL, y para eso el recorte gana. La foto de porton manda donde
            importa, que es la vista grande. */
-        return opt('mat', id, x.name, x.tag, 'https://crpozo.github.io/wfs-design-preview/assets/profiles/' + x.styles[0].img + '.jpg');
+        return opt('mat', id, x.name, x.tag, (__wfsA+'profiles/') + x.styles[0].img + '.jpg');
       }).join('');
     }
     if (k === 'style') {
       return m().styles.map(function (x) {
-        return opt('style', x.label, x.label, x.sub, 'https://crpozo.github.io/wfs-design-preview/assets/profiles/' + x.img + '.jpg');
+        return opt('style', x.label, x.label, x.sub, (__wfsA+'profiles/') + x.img + '.jpg');
       }).join('');
     }
     if (k === 'rails') {
@@ -1105,7 +1106,7 @@
         '</div>' +
         (cotizando ? formularioCotizacion() : '') +
         '<div class="bld__sheet">' + (k ?
-          'Spec sheet for this build: <a href="https://crpozo.github.io/wfs-design-preview/assets/specs/' + k + '.pdf" download>' + esc(k) + '.pdf</a>' :
+          ('Spec sheet for this build: <a href="'+__wfsA+'specs/') + k + '.pdf" download>' + esc(k) + '.pdf</a>' :
           '<span class="none">No spec sheet drawn for this exact build yet. Ask us and we will send the closest one.</span>') +
         '</div></div>';
     }

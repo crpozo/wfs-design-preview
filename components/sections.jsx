@@ -50,7 +50,9 @@ const ProductMarquee = () => {
   React.useEffect(() => {
     const el = scrollerRef.current; if (!el) return;
     const m = motorRef.current;
-    const SPEED = 38; // px/s drift
+    // px/s drift. Con "reducir movimiento" no se mueve sola: se recorre con
+    // las flechas o arrastrando.
+    const SPEED = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 0 : 38;
     const frame = now => {
       const dt = m.last ? Math.min(0.1, (now - m.last) / 1000) : 0;
       m.last = now;

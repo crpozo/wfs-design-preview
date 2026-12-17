@@ -8,9 +8,17 @@
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-define( 'WFS_VERSION', '4.49.1' );
+define( 'WFS_VERSION', '4.50.0' );
 
-/** Base de las imagenes y videos. Se puede sobreescribir en wp-config.php. */
+/**
+ * De donde salen los assets que NO viajan dentro del tema.
+ *
+ * Desde la 4.50 el tema lleva en assets/ todas las imagenes, videos, iconos y
+ * PDF que el sitio usa, y los sirve desde este dominio (wfs_local_assets,
+ * wfs_asset_url). Aqui solo queda lo que no cabe en un zip de tema: el video
+ * del curso interno (38 MB, pagina /training-companion/). Se puede apuntar a
+ * otro alojamiento desde wp-config.php.
+ */
 if ( ! defined( 'WFS_ASSETS' ) ) {
 	define( 'WFS_ASSETS', 'https://crpozo.github.io/wfs-design-preview/assets' );
 }
@@ -31,7 +39,19 @@ function wfs_pages() {
 	return $pages;
 }
 
-/** Assets que viajan dentro del tema, para servirlos desde este dominio. */
+/** URL de la carpeta assets/ del tema en este dominio, con la barra final. */
+function wfs_assets_dir_url() {
+	static $url = null;
+	if ( null === $url ) { $url = rtrim( get_theme_file_uri( 'assets' ), '/' ) . '/'; }
+	return $url;
+}
+
+/**
+ * Assets que viajan dentro del tema: ruta relativa => URL en este dominio.
+ * La lista la escribe el build (assets-local.json). La URL se arma una sola
+ * vez: con cerca de 300 archivos, preguntarle a WordPress por cada uno eran
+ * 300 consultas al disco en cada pagina.
+ */
 function wfs_local_assets() {
 	static $map = null;
 	if ( null !== $map ) { return $map; }
@@ -39,10 +59,22 @@ function wfs_local_assets() {
 	$json = get_theme_file_path( 'assets-local.json' );
 	$list = file_exists( $json ) ? json_decode( file_get_contents( $json ), true ) : array();
 	if ( ! is_array( $list ) ) { return $map; }
+	$dir = wfs_assets_dir_url();
 	foreach ( $list as $rel ) {
-		$map[ $rel ] = get_theme_file_uri( 'assets/' . $rel );
+		$map[ $rel ] = $dir . $rel;
 	}
 	return $map;
+}
+
+/**
+ * URL de un asset por su ruta relativa ("favicon.svg"). Sale de este dominio
+ * si viaja en el tema y de WFS_ASSETS si no.
+ */
+function wfs_asset_url( $rel ) {
+	$parts = explode( '?', ltrim( (string) $rel, '/' ), 2 );
+	$local = wfs_local_assets();
+	$url   = isset( $local[ $parts[0] ] ) ? $local[ $parts[0] ] : rtrim( WFS_ASSETS, '/' ) . '/' . $parts[0];
+	return $url . ( isset( $parts[1] ) ? '?' . $parts[1] : '' );
 }
 
 /** Slug de la pagina que se esta pidiendo. */

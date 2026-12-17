@@ -91,7 +91,7 @@ function wfs_seo_head() {
 	$seo = wfs_seo_current();
 	if ( ! $seo ) { return; }
 	$yoast = defined( 'WPSEO_VERSION' );
-	$img   = WFS_ASSETS . '/hero-warehouse.webp';
+	$img   = wfs_asset_url( 'hero-warehouse.webp' );
 
 	if ( ! $yoast ) {
 		echo '<meta name="description" content="' . esc_attr( $seo['d'] ) . '" />' . "\n";
@@ -146,7 +146,7 @@ function wfs_local_schema() {
 			'@id'       => home_url( '/#' . $id ),
 			'name'      => 'Western Fence Supply ' . $city,
 			'url'       => home_url( '/' ),
-			'image'     => WFS_ASSETS . '/hero-warehouse.webp',
+			'image'     => wfs_asset_url( 'hero-warehouse.webp' ),
 			'telephone' => $phone,
 			'email'     => $email,
 			'priceRange'=> '$$',
