@@ -348,13 +348,28 @@ try:
                 # intento, esos moviles se saltaban la variante y bajaban la
                 # grande. La de 750 va mas comprimida: encima lleva el velo
                 # oscuro del titular y la diferencia no se ve.
-                for w, calidad in ((750, 64), (1100, 70)):
+                #
+                # Desde la 4.50 hay ademas una de 640. Con sizes="100vw" nadie
+                # la elegiria (ver arriba), asi que la portada declara que en
+                # un movil ocupa el 85 % del ancho (HERO_SIZES): es pedirle al
+                # navegador un 15 % menos de densidad en una foto que va bajo
+                # el velo del titular. Con eso el movil de densidad 2 y el de
+                # PageSpeed (412 x 0,85 x 1,75 = 613) bajan la de 640, y un
+                # iPhone (390 x 0,85 x 3 = 995) la de 1100 en vez de la
+                # completa. Es la imagen del LCP: cada 50 KB son 0,25 s en la
+                # medicion movil, y las portadas de 750 pesaban hasta 150 KB.
+                # Si aun asi pasa de PESO_640, se baja la calidad hasta 30.
+                PESO_640 = 70 * 1024
+                for w, calidad in ((640, 42), (750, 64), (1100, 70)):
                     if w > ancho * 0.8:
                         continue
                     vrel = f"{rel.rsplit('.', 1)[0]}-{w}.webp"
                     destino = OUT / "assets" / vrel
-                    im.convert("RGB").resize((w, round(alto * w / ancho)), Image.LANCZOS).save(
-                        destino, "WEBP", quality=calidad, method=6)
+                    reducida = im.convert("RGB").resize((w, round(alto * w / ancho)), Image.LANCZOS)
+                    reducida.save(destino, "WEBP", quality=calidad, method=6)
+                    while w == 640 and destino.stat().st_size > PESO_640 and calidad > 30:
+                        calidad -= 4
+                        reducida.save(destino, "WEBP", quality=calidad, method=6)
                     if destino.stat().st_size < completa.stat().st_size * 0.85:
                         variantes.append((vrel, w)); ligeras += 1
                     else:
@@ -365,14 +380,15 @@ try:
         if not variantes or not pre.is_file():
             continue
         srcset = ", ".join([f"{ASSET_BASE}/{v} {w}w" for v, w in variantes] + [f"{hero} {ancho}w"])
-        extra = f' srcset="{html.escape(srcset, quote=True)}" sizes="100vw" fetchpriority="high"'
+        HERO_SIZES = "(max-width: 480px) 85vw, 100vw" if any(w == 640 for _v, w in variantes) else "100vw"
+        extra = f' srcset="{html.escape(srcset, quote=True)}" sizes="{HERO_SIZES}" fetchpriority="high"'
         doc, n = re.subn(
             r'(<img\b[^>]*?\ssrc="' + re.escape(html.escape(hero, quote=True)) + r'")',
             lambda m: m.group(1) + extra, pre.read_text(), count=1)
         if n:
             pre.write_text(doc)
             page["hero_srcset"] = srcset
-            page["hero_sizes"] = "100vw"
+            page["hero_sizes"] = HERO_SIZES
     # ------------------------------------------- las mismas fotos, en tarjetas
     # Esas fotos se repiten mas abajo como tarjetas de 200 a 400 px (la
     # comparativa de materiales, los articulos). Bajarlas enteras, a 300 KB
