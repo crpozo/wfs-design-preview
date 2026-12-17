@@ -67,22 +67,32 @@ alguna referencia) y su `canonical` apunta a producción, así que no compite en
 buscadores. Su nota es el **techo del tema**, no la de producción: allí se
 suman las etiquetas de marketing, WordPress y Kinsta.
 
-# Fotos grandes: variantes de 750 y 1100 px
+# Fotos: variantes ligeras (480 a 1100 px)
 
-`build-exact.py` genera `<foto>-750.webp` y `<foto>-1100.webp` (necesita
-Pillow; sin él avisa y sigue) para las fotos de portada, y las anuncia con
-`srcset` en el HTML prerenderizado:
+`build-exact.py` genera `<foto>-640.webp`, `<foto>-750.webp` y
+`<foto>-1100.webp` (necesita Pillow; sin él avisa y sigue) para las fotos de
+portada, y las anuncia con `srcset` en el HTML prerenderizado:
 
-- en la portada de cada página (`sizes="100vw"`, más el `preload` de
-  `inc/performance.php`);
+- en la portada de cada página, más el `preload` de `inc/performance.php`.
+  Con la de 640 el `sizes` pasa a ser `(max-width: 480px) 85vw, 100vw`: sin
+  ese 85vw ningún móvil la elegiría (ver el comentario en el build). Es la
+  imagen del LCP y va más comprimida (`PESO_640`, calidad mínima 30): encima
+  lleva el velo del titular;
 - en las tarjetas que repiten esas fotos más abajo (`sizes="auto, 100vw"`):
   imágenes `loading="lazy"` que van a caja completa, por `style` o por una de
   las clases de `CAJA_COMPLETA`. Si se añade otra clase de ese tipo en
   `styles.css`, hay que sumarla a esa lista.
 
-Desde la 4.50 también las tienen las fotos de obra y demás imágenes de más de
-90 KB que salen en tarjetas (`PESO_MINIMO`; la de 1100 solo por encima de
-250 KB), aunque no sean portada de ninguna página.
+Desde la 4.50 también las tienen las imágenes de tarjeta que no son portada de
+ninguna página: a partir de 20 KB (`PESO_480`) una de 480 px y, si no llevan
+la de 750, otra de 600; a partir de 90 KB (`PESO_MINIMO`) la de 750, y por
+encima de 250 KB la de 1100. Chrome elige el primer candidato que llega a
+ancho de la tarjeta × densidad de la pantalla (medido; no redondea al más
+cercano), así que los anchos salen de esa cuenta: 480 cubre al móvil con que
+mide PageSpeed (262 px × 1,75) y 600 al móvil corriente de densidad 2.
+
+`fence-builder.js` viaja compactado (esbuild, mismas opciones que los
+componentes): si esbuild falla, el build avisa y deja el original.
 
 React no conoce ese `srcset`; `apps/wfs-links.js` lo retira si alguna vez le
 cambia el `src` a una de esas imágenes.

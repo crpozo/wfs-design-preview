@@ -241,9 +241,13 @@ const MaterialProfiles = ({ data }) => {
             onClick={() => { if (window.WFSBuilder && p.img) { window.WFSBuilder.elegir(p.img.split('/').pop().replace('.jpg','')); } }}
             className="wfs-profile-card" style={{ textAlign: 'left', cursor: 'pointer', font: 'inherit',
             background: 'var(--white)', border: '1px solid rgba(38, 49, 102,0.12)', overflow: 'hidden', display: 'flex', flexDirection: 'column', color: 'var(--ink)', }}>
+            {/* sizes: el ancho real de la tarjeta (72 % del carrusel en movil,
+                una de hasta cuatro columnas en escritorio). El srcset lo pone
+                el build del tema, que antepone "auto"; en el preview, sin
+                srcset, el navegador ignora el atributo. */}
             <div style={{ aspectRatio: '16 / 10', background: p.img ? 'var(--white)' : DIAG.bg, borderBottom: '1px solid rgba(38, 49, 102,0.08)' }}>
               {p.img
-                ? <img src={p.img} alt={p.name} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}/>
+                ? <img src={p.img} alt={p.name} loading="lazy" sizes="(max-width: 640px) 66vw, 34vw" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}/>
                 : <ProfileDiagram slug={data.slug} name={p.name} index={i}/>}
             </div>
             <div style={{ padding: 24 }}>

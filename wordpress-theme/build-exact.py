@@ -60,6 +60,26 @@ for jsx in sorted(list((SRC / "components").glob("*.jsx")) + list((SRC / "compon
 bld = (SRC / "fence-builder.js").read_text()
 bld = re.sub(r"(['\"])assets/", r"\1" + ASSET_BASE + "/", bld)
 (OUT / "apps" / "fence-builder.js").write_text(bld)
+# Desde la 4.50 viaja sin espacios ni comentarios, con las mismas opciones que
+# los componentes (no se renombra nada: solo se compacta). Son 69 KB de fuente
+# comentado que cargan las once paginas de material y de porton antes de
+# pintar. Si esbuild falla o el resultado no pasa node --check, se queda el
+# original, que funciona igual.
+try:
+    _bld = OUT / "apps" / "fence-builder.js"
+    _min = OUT / "apps" / "fence-builder.min.tmp.js"
+    subprocess.run(
+        ["npx", "--yes", "esbuild@0.24.0", str(_bld), "--outfile=" + str(_min),
+         "--minify-whitespace", "--minify-syntax", "--target=es2017",
+         "--allow-overwrite", "--log-level=error"],
+        check=True)
+    subprocess.run(["node", "--check", str(_min)], check=True)
+    if "WFSBuilder" in _min.read_text() and _min.stat().st_size < _bld.stat().st_size:
+        _bld.write_text(_min.read_text())
+    _min.unlink(missing_ok=True)
+except Exception as _e:  # el tema sigue saliendo, con el configurador sin compactar
+    print("  ! fence-builder.js va sin compactar:", _e)
+    (OUT / "apps" / "fence-builder.min.tmp.js").unlink(missing_ok=True)
 
 # ------------------------------------------------------- visualizador 3D
 # fence-3d.js va tal cual: es un paquete cerrado que no referencia ningun
@@ -353,8 +373,9 @@ try:
                 # la elegiria (ver arriba), asi que la portada declara que en
                 # un movil ocupa el 85 % del ancho (HERO_SIZES): es pedirle al
                 # navegador un 15 % menos de densidad en una foto que va bajo
-                # el velo del titular. Con eso el movil de densidad 2 y el de
-                # PageSpeed (412 x 0,85 x 1,75 = 613) bajan la de 640, y un
+                # el velo del titular. Con eso el movil de densidad 2 de hasta
+                # 375 px (375 x 0,85 x 2 = 638) y el de PageSpeed
+                # (412 x 0,85 x 1,75 = 613) bajan la de 640, y un
                 # iPhone (390 x 0,85 x 3 = 995) la de 1100 en vez de la
                 # completa. Es la imagen del LCP: cada 50 KB son 0,25 s en la
                 # medicion movil, y las portadas de 750 pesaban hasta 150 KB.
@@ -421,6 +442,19 @@ try:
     # variante de 750 y, las de mas de 250 KB, de 1100. Se limita a las que
     # pesan (PESO_MINIMO): por debajo el ahorro no paga el archivo extra.
     PESO_MINIMO, PESO_1100 = 90 * 1024, 250 * 1024
+    # Las miniaturas de perfil (800 x 500) y de producto (640 x 640) pesan de
+    # 20 a 110 KB y se pintan en tarjetas de 160 a 300 px. Son lazy, pero las
+    # de la primera fila caen dentro del margen en que el navegador ya las
+    # pide, y en /aluminum/ cuatro de ellas (160 KB) le disputaban la linea a
+    # la portada: 2,0 s de LCP en movil con la portada ya en 72 KB. A partir
+    # de PESO_480 tienen una variante de 480 px, que cubre una tarjeta de
+    # hasta 270 px en un movil de densidad 1,75 (el de PageSpeed) y de 480 en
+    # un escritorio corriente, y otra de 600 para el movil de densidad 2, que
+    # con una tarjeta de 262 px pide 524 (Chrome se queda con el primer
+    # candidato que LLEGA a la densidad de la pantalla, medido: con 480 y 800
+    # ese movil bajaba la de 800). La de 600 no se genera si ya hay una de
+    # 750, que queda cerca. Una pantalla mas densa sigue pidiendo la completa.
+    PESO_480 = 20 * 1024
     if Image is not None:
         pedidas = set()
         for slug in pages:
@@ -435,17 +469,22 @@ try:
             if not completa.is_file() or completa.suffix.lower() not in (".webp", ".jpg", ".jpeg", ".png"):
                 continue
             peso = completa.stat().st_size
-            if peso < PESO_MINIMO:
+            if peso < PESO_480:
                 continue
             variantes = []
             with Image.open(completa) as im:
                 ancho, alto = im.size
-                for w, calidad in ((750, 72), (1100, 72)):
-                    if w > ancho * 0.8 or (w == 1100 and peso < PESO_1100):
+                # Un PNG con transparencia conserva su canal alfa: pasado a
+                # RGB el fondo saldria negro.
+                modo = "RGBA" if (im.mode in ("RGBA", "LA") or "transparency" in im.info) else "RGB"
+                con_750 = peso >= PESO_MINIMO and 750 <= ancho * 0.8
+                for w, calidad in ((480, 78), (600, 76), (750, 72), (1100, 72)):
+                    if w > ancho * 0.8 or (w == 600 and con_750) or (w == 750 and not con_750) or (
+                            w == 1100 and peso < PESO_1100):
                         continue
                     vrel = f"{rel.rsplit('.', 1)[0]}-{w}.webp"
                     destino = OUT / "assets" / vrel
-                    im.convert("RGB").resize((w, round(alto * w / ancho)), Image.LANCZOS).save(
+                    im.convert(modo).resize((w, round(alto * w / ancho)), Image.LANCZOS).save(
                         destino, "WEBP", quality=calidad, method=6)
                     if destino.stat().st_size < peso * 0.85:
                         variantes.append((vrel, w)); ligeras += 1
@@ -464,6 +503,16 @@ try:
         cands = [f"{ASSET_BASE}/{v} {w}w" for v, w in variantes]
         en_tarjetas.update(c.split(" ")[0] for c in cands)
         srcset = html.escape(", ".join(cands + [f"{src} {ancho}w"]), quote=True)
+        # Si el componente ya declara el ancho de su tarjeta (sizes="..."), ese
+        # es el valor de reserva en vez de 100vw: lo usan los navegadores que
+        # no entienden "auto" y Chrome cuando elige antes de tener la caja.
+        propio = re.search(r'\ssizes="([^"]*)"', tag)
+        if propio:
+            if propio.group(1).strip().lower().startswith("auto"):
+                return tag[:fuente.end()] + f' srcset="{srcset}"' + tag[fuente.end():]
+            tag = tag[:propio.start()] + f' sizes="auto, {propio.group(1)}"' + tag[propio.end():]
+            fuente = re.search(r'\ssrc="([^"]+)"', tag)
+            return tag[:fuente.end()] + f' srcset="{srcset}"' + tag[fuente.end():]
         return tag[:fuente.end()] + f' srcset="{srcset}" sizes="auto, 100vw"' + tag[fuente.end():]
     for slug in pages:
         pre = OUT / "prerender" / f"{slug}.html"
