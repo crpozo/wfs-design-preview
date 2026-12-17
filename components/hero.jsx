@@ -92,7 +92,7 @@ const Hero = () => {
         data-src="assets/second-video.mp4?v=279"
         data-src-m="assets/second-video-m.mp4?v=1"
         data-m="portrait"
-        poster="assets/second-video-poster.jpg?v=245"
+        poster="assets/second-video-poster.webp?v=1"
         muted loop playsInline preload="none"
         aria-hidden="true"
         style={{

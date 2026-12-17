@@ -356,12 +356,24 @@ const AboutIntro = () => {
             rather than a block that has to fill the column. */}
         <div style={{
           position: 'relative', aspectRatio: '16 / 9', overflow: 'hidden', boxShadow: '0 26px 54px -26px rgba(38, 49, 102, 0.45)', }}>
+          {/* El primer fotograma va como <img> perezoso y no como poster del
+              video: un poster se descarga al abrir la pagina aunque el bloque
+              este bajo el pliegue, y le quitaba ancho de banda a la portada.
+              El video, que no pinta nada hasta tener datos, queda encima. */}
+          <img
+            src="assets/first-video-poster.webp?v=1"
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
+            style={{
+              position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block', }}
+          />
           <video
             ref={videoRef}
             data-src="assets/first-video.mp4?v=279"
             data-src-m="assets/first-video-m.mp4?v=1"
             data-m="480"
-            poster="assets/first-video-poster.jpg?v=247"
             muted
             loop
             playsInline
